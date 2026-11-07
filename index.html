@@ -10,7 +10,9 @@
   <link rel="preconnect" href="https://bgwjnjauvtwvcwzzmemj.supabase.co" crossorigin />
   <link rel="preload" href="assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="assets/img/hero-autora-640.webp 640w, assets/img/hero-autora-960.webp 960w, assets/img/hero-autora-1280.webp 1280w, assets/img/hero-autora-1920.webp 1920w" imagesizes="(max-width: 980px) 60vh, 46vw" />
+  <link rel="preload" href="assets/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="assets/img/hero-biblioteca-960.webp 960w, assets/img/hero-biblioteca-1440.webp 1440w, assets/img/hero-biblioteca-1920.webp 1920w, assets/img/hero-biblioteca-2560.webp 2560w" imagesizes="(max-aspect-ratio: 5/2) 210vh, 100vw" />
   <link rel="preconnect" href="https://lh3.googleusercontent.com" />
   <link rel="preload" as="image" type="image/webp" href="assets/img/padrao-textil-420.webp" />
   <link rel="stylesheet" href="css/styles.css" />
@@ -30,25 +32,25 @@
     <div id="site-chrome"></div>
 
     <section class="hero">
+      <div class="hero-art">
+        <img src="assets/img/hero-biblioteca-1440.webp" srcset="assets/img/hero-biblioteca-960.webp 960w, assets/img/hero-biblioteca-1440.webp 1440w, assets/img/hero-biblioteca-1920.webp 1920w, assets/img/hero-biblioteca-2560.webp 2560w" sizes="(max-aspect-ratio: 5/2) 210vh, 100vw" width="3036" height="1206" alt="Jovem negra de cabelos cacheados, de costas, com mochila laranja, diante das estantes de madeira de uma biblioteca" fetchpriority="high" />
+      </div>
+      <!-- Card pardo: faixa clara no alto à direita (números) e painel claro embaixo à esquerda (texto). -->
       <div class="hero-copy">
-        <p class="kicker">Casa editorial · desde o gueto</p>
-        <h1><span>Nós criamos <em>quatro linhas de mundo</em></span> <span>em livros de mulheres negras</span></h1>
-        <p class="lede">Cada título nasce de uma linha: raízes, travessias, ancestralidade e vivências. Uma editora que publica para quem sempre esteve no centro da história e à margem do catálogo.</p>
-        <div class="hero-actions">
-          <a class="btn btn-light" href="biblioteca.html">Entrar na biblioteca</a>
-          <a class="btn btn-ghost light" href="concursos.html">Ver concursos</a>
+        <div class="hero-panel">
+          <p class="kicker">Casa editorial · desde o gueto</p>
+          <h1><span>Nós criamos <em>quatro linhas de mundo</em></span> <span>em livros de mulheres negras</span></h1>
+          <p class="lede">Cada título nasce de uma linha: raízes, travessias, ancestralidade e vivências. Uma editora que publica para quem sempre esteve no centro da história e à margem do catálogo.</p>
+          <div class="hero-actions">
+            <a class="btn btn-solid" href="biblioteca.html">Entrar na biblioteca</a>
+            <a class="btn btn-ghost dark" href="concursos.html">Ver concursos</a>
+          </div>
         </div>
         <ul class="hero-stats">
           <li><strong data-book-count>50</strong>títulos no acervo</li>
           <li><strong>4</strong>linhas editoriais</li>
           <li><strong data-open-contests>3</strong>chamadas abertas</li>
         </ul>
-      </div>
-      <div class="hero-art">
-        <span class="corner tl"></span><span class="corner tr"></span>
-        <span class="corner bl"></span><span class="corner br"></span>
-        <img src="assets/img/hero-autora-960.webp" srcset="assets/img/hero-autora-640.webp 640w, assets/img/hero-autora-960.webp 960w, assets/img/hero-autora-1280.webp 1280w, assets/img/hero-autora-1920.webp 1920w" sizes="(max-width: 980px) 60vh, 46vw" width="1920" height="1278" alt="Jovem negra de cabelos cacheados, de costas, com mochila laranja diante das estantes de uma biblioteca" fetchpriority="high" />
-        <a class="hero-scroll" href="#linhas">Role</a>
       </div>
     </section>
     <!-- /critico: o CSS do que está acima desta linha vai inline no build (primeira tela) -->

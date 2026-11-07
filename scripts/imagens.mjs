@@ -13,6 +13,7 @@ import sharp from "sharp";
 // A textura de fundo aparece quase transparente, então aceita qualidade bem menor.
 export const IMAGES = {
   "hero-autora": { widths: [640, 960, 1280, 1920] },
+  "hero-biblioteca": { widths: [960, 1440, 1920, 2560] }, // tirada do mockup herodesign.png (área do card preenchida com estante)
   "paisagem-ancestral": { widths: [640, 960, 1280, 1920] },
   "manuscrito-cafe": { widths: [560, 840, 1120] },
   "editora-retrato": { widths: [460, 616] },

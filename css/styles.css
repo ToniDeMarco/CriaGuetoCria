@@ -59,7 +59,7 @@
   --max: 1180px;
   /* Altura da barra do topo + cabeçalho; o hero desconta isso para caber na primeira tela. */
   --topbar-h: 38px;
-  --header-h: 76px;
+  --header-h: 90px;
   --chrome-h: calc(var(--topbar-h) + var(--header-h));
   /* Listra kente (cores da casa), usada na faixa das linhas e nos divisores de seção. */
   --kente: repeating-linear-gradient(90deg,
@@ -140,20 +140,21 @@ button, input, select, textarea { font-family: inherit; }
   height: 6px;
   background: var(--kente);
 }
-.brand { display: flex; align-items: center; gap: 12px; color: var(--red-deep); }
+.brand { display: flex; align-items: center; gap: 14px; color: var(--red-deep); }
 .brand-mark { color: var(--red); display: grid; place-items: center; }
-.brand-mark img { height: 46px; width: auto; }
+.brand-mark img { height: 66px; width: auto; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.05; }
 .brand-text strong {
   font-family: var(--display);
-  font-size: 18px;
+  font-size: 27px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 .brand-text em {
   font-style: normal;
-  font-size: 10px;
-  letter-spacing: 0.38em;
+  font-size: 11px;
+  letter-spacing: 0.42em;
+  margin-top: 3px;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -192,36 +193,67 @@ button, input, select, textarea { font-family: inherit; }
 .nav-toggle span:last-child { bottom: 16px; }
 
 /* Hero: ocupa a primeira tela inteira, descontando a barra do topo e o cabeçalho.
-   Tamanhos com vh para caber também em notebooks de tela baixa. */
+   A foto da biblioteca cobre o fundo, com a moça à direita; o texto fica num card de papel pardo
+   à esquerda (desenho do mockup herodesign.png). */
 .hero {
-  display: grid;
-  grid-template-columns: 1.08fr 0.92fr;
-  min-height: calc(100vh - var(--chrome-h));
-  min-height: calc(100svh - var(--chrome-h));
-  background: #1b0f0c;
-  color: #f8efe4;
-  overflow: hidden;
+  --hero-h: calc(100svh - var(--chrome-h)); /* altura da primeira tela: define até onde o card pode ir */
   position: relative;
+  display: flex;
+  align-items: center;
+  min-height: calc(100vh - var(--chrome-h));
+  min-height: var(--hero-h);
+  padding: clamp(24px, 8vh, 110px) 0;
+  background: #1c1714;
+  color: var(--ink);
+  overflow: hidden;
 }
+.hero-art { position: absolute; inset: 0; z-index: 0; }
+/* A foto não define a altura do hero: só cobre o fundo. Presa pela direita, para a moça nunca sair de cena. */
+.hero-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 100% 50%;
+  animation: hero-settle 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+/* Escurece um pouco o lado do card (ali a estante foi completada), sem tocar na moça. */
+.hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(18, 12, 9, 0.35) 0%, rgba(18, 12, 9, 0.15) 45%, rgba(18, 12, 9, 0) 62%);
+}
+/* Card: papel pardo com trama fina; só os cantos de cima-esquerda e baixo-direita são arredondados.
+   Só duas áreas: o conteúdo em cima e, no rodapé do card, a faixa dos números. */
 .hero-copy {
-  padding: clamp(32px, 6vh, 88px) clamp(28px, 5.5vw, 88px);
+  position: relative;
+  z-index: 1;
+  /* Até 57% da tela, como no mockup, mas parando antes da moça: na foto ela começa a 0,816 × altura do hero,
+     contando da direita (a foto tem proporção 2,52:1 e está presa pela direita). */
+  width: min(57.4%, max(600px, calc(100% - 0.816 * var(--hero-h) - 8.5%)));
+  min-height: calc(var(--hero-h) * 0.81);
+  margin-left: 5.1%;
+  --hero-pad-x: clamp(24px, 3.6vw, 60px); /* margem lateral do conteúdo e do rodapé */
+  display: grid;
+  grid-template-rows: 1fr auto;
+  border-radius: clamp(20px, 2.4vw, 34px) 0;
+  overflow: hidden;
+  background-color: #a69385; /* pardo claro (era #8e7b6f) */
+  background-image:
+    repeating-linear-gradient(0deg, rgba(58, 40, 30, 0.09) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(90deg, rgba(58, 40, 30, 0.09) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(90deg, rgba(255, 245, 235, 0.04) 0 2px, transparent 2px 5px);
+  box-shadow: 0 30px 70px rgba(10, 6, 4, 0.35);
+}
+/* Área do conteúdo: o tom mais claro do card. */
+.hero-panel {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  /* Mesmo degradê do card da seção farmers: o vermelho domina e escurece para vinho-marrom. */
-  background:
-    radial-gradient(100% 70% at 0% 0%, rgba(200, 40, 38, 0.3), transparent 60%),
-    linear-gradient(160deg, #a51e22 0%, #8a1c1c 40%, #661c16 75%, #451a12 100%);
-  position: relative;
-  z-index: 1;
-  container-type: inline-size; /* o título se dimensiona pela largura do card (unidade cqi) */
-}
-.hero-copy::before {
-  content: "";
-  position: absolute;
-  inset: clamp(14px, 2.4vh, 24px);
-  border: 1px solid rgba(255,255,255,0.14);
-  pointer-events: none;
+  padding: clamp(24px, 4vh, 52px) var(--hero-pad-x);
+  background: linear-gradient(90deg, rgba(255, 245, 235, 0.14), rgba(255, 245, 235, 0.19)); /* mais claro: mais contraste para o texto */
+  container-type: inline-size; /* o título e o texto se dimensionam pela largura do painel (unidade cqi) */
 }
 .kicker {
   font-size: 12px;
@@ -234,38 +266,35 @@ button, input, select, textarea { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 13px;
-  color: #ffd7a8;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--red-deep);
   opacity: 1;
-  margin-bottom: clamp(14px, 2.6vh, 26px);
+  margin-bottom: clamp(12px, 2.2vh, 22px);
 }
 .hero .kicker::before {
   content: "";
   width: 36px;
   height: 1px;
-  background: var(--gold);
+  background: currentColor;
 }
-/* Título em duas linhas. A mais longa ("Nós criamos quatro linhas de mundo") mede 12,93em em
-   Fraunces 300 com tamanho óptico 100: com a fonte em 7,55% da largura do card, ela vai de borda
-   a borda (2% de folga). O opsz fica fixo porque, no automático, a largura das letras muda com o tamanho. */
+/* Título: quebra as linhas sozinho dentro do painel; o tamanho acompanha a largura do painel e a altura da tela. */
 .hero h1 {
-  font-family: var(--display);
-  font-weight: 300;
-  font-optical-sizing: none;
-  font-variation-settings: "opsz" 100;
-  font-size: clamp(32px, 7.55cqi, 96px);
-  line-height: 1.02;
-  letter-spacing: -0.015em;
-  margin: 0 0 clamp(16px, 2.8vh, 28px);
+  /* Garamond clássica, seminegrito: tom sóbrio de editora. A Cormorant tem olho pequeno, por isso o corpo é maior. */
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(36px, min(9.6cqi, 6.8vh), 82px);
+  line-height: 1;
+  letter-spacing: -0.005em;
+  color: #1c110d;
+  margin: 0 0 clamp(14px, 2.6vh, 26px);
+  text-wrap: balance;
 }
-.hero h1 > span {
-  display: block;
-  white-space: nowrap;
-}
+.hero h1 > span { display: block; }
 .hero h1 em {
   font-style: italic;
-  font-weight: 400;
-  color: #ffd7a8;
+  font-weight: 600;
+  color: var(--red-deep);
 }
 .lede {
   font-family: var(--serif);
@@ -275,129 +304,87 @@ button, input, select, textarea { font-family: inherit; }
   margin: 0 0 28px;
 }
 .hero .lede {
-  font-size: clamp(18px, min(3.4cqi, 3.3vh), 27px);
-  line-height: 1.45;
+  font-size: clamp(20px, min(4cqi, 2.8vh), 26px);
+  font-weight: 600; /* a Cormorant é fina: no papel pardo precisa do seminegrito para não parecer apagada */
+  line-height: 1.42;
+  color: #1c110d;
+  opacity: 1;
   max-width: none;
-  margin-bottom: clamp(20px, 4vh, 36px);
-  text-align: justify;
+  margin-bottom: clamp(18px, 3.4vh, 32px);
+  text-align: left;
   hyphens: auto; /* quebra sílabas em português (lang="pt-BR") para não abrir buracos */
   -webkit-hyphens: auto;
 }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.hero-actions .btn { min-height: 50px; padding: 0 28px; font-size: 14px; }
+.hero-actions .btn { min-height: 50px; padding: 0 24px; font-size: 13px; white-space: nowrap; }
+/* No papel pardo o contorno vermelho some: o botão secundário usa tinta escura. */
+.hero .btn-ghost.dark { color: #24160f; border-color: rgba(36, 22, 15, 0.55); --btn-fill: #24160f; --btn-ink: #f7efe2; }
+/* A regra acima é mais específica que o .btn:hover geral: sem isto, no hover o fundo escurece e o texto continua escuro (some). */
+.hero .btn-ghost.dark:hover,
+.hero .btn-ghost.dark:focus-visible { color: var(--btn-ink); border-color: var(--btn-fill); }
+/* Rodapé do card com os números: um tom mais escuro, separado do conteúdo por uma sombra suave.
+   Os números ficam centralizados na faixa. */
 .hero-stats {
   list-style: none;
+  margin: 0;
   display: flex;
-  gap: clamp(20px, 3vw, 44px);
-  max-width: 600px;
-  margin: clamp(20px, 4.5vh, 56px) 0 0;
-  padding: clamp(14px, 2.4vh, 22px) 0 0;
-  border-top: 1px solid rgba(255, 215, 168, 0.24);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(28px, 4.2vw, 72px);
+  padding: clamp(16px, 2.6vh, 26px) var(--hero-pad-x);
+  background: rgba(40, 24, 18, 0.12);
+  box-shadow: inset 0 12px 14px -12px rgba(40, 24, 18, 0.38);
+  border-top: 1px solid rgba(40, 24, 18, 0.14);
 }
 .hero-stats li {
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(248, 239, 228, 0.72);
+  color: #33221a;
 }
 .hero-stats strong {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(30px, 4.6vh, 46px);
+  font-size: clamp(26px, 4.2vh, 42px);
   line-height: 1;
   letter-spacing: 0;
-  color: #fff;
+  color: #1c110d;
 }
-.hero-art {
-  position: relative;
-  overflow: hidden;
-  background: #1b0f0c;
-}
-/* A imagem não define a altura do hero: só preenche a coluna, focada no rosto. */
-.hero-art img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 28%;
-  animation: hero-settle 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.hero-art::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(110, 28, 24, 0.6) 0%, rgba(110, 28, 24, 0) 18%),
-    linear-gradient(0deg, rgba(27, 15, 12, 0.4) 0%, rgba(27, 15, 12, 0) 30%);
-}
-.corner {
-  position: absolute;
-  width: 28px; height: 28px;
-  border: 2px solid rgba(255,215,160,0.7);
-  z-index: 2;
-}
-.corner.tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; }
-.corner.tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; }
-.corner.bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; }
-.corner.br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
-.hero-scroll {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding-left: 0.3em; /* compensa o espaçamento da última letra */
-  font-size: 10px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: #ffd7a8;
-}
-.hero-scroll::after {
-  content: "";
-  width: 1px;
-  height: 42px;
-  background: linear-gradient(#ffd7a8, rgba(255, 215, 168, 0));
-  transform-origin: top;
-  animation: hero-scroll 2.2s ease-in-out infinite;
-}
-.hero-copy > * { animation: hero-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.hero-copy > :nth-child(2) { animation-delay: 0.08s; }
-.hero-copy > :nth-child(3) { animation-delay: 0.16s; }
-.hero-copy > :nth-child(4) { animation-delay: 0.24s; }
-.hero-copy > :nth-child(5) { animation-delay: 0.32s; }
+.hero-panel > *, .hero-stats { animation: hero-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.hero-panel > :nth-child(2) { animation-delay: 0.08s; }
+.hero-panel > :nth-child(3) { animation-delay: 0.16s; }
+.hero-panel > :nth-child(4) { animation-delay: 0.24s; }
+.hero-stats { animation-delay: 0.32s; }
 @keyframes hero-rise {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes hero-settle {
-  from { opacity: 0.6; transform: scale(1.06); }
+  from { opacity: 0.6; transform: scale(1.04); }
   to { opacity: 1; transform: scale(1); }
 }
-@keyframes hero-scroll {
-  0% { transform: scaleY(0); opacity: 1; }
-  60% { transform: scaleY(1); opacity: 1; }
-  100% { transform: scaleY(1); opacity: 0; }
+/* Notebooks: o card pode ficar mais estreito (até 520px) para não esconder a moça. */
+@media (min-width: 981px) and (max-width: 1280px) {
+  .hero-copy { width: min(57.4%, max(520px, calc(100% - 0.816 * var(--hero-h) - 8.5%))); }
+  .hero-actions { flex-wrap: nowrap; gap: 10px; }
+  .hero-copy { --hero-pad-x: 28px; }
+  .hero .kicker { font-size: 11px; letter-spacing: 0.22em; gap: 10px; }
+  .hero .kicker::before { width: 24px; }
+  .hero-actions { gap: 8px; }
+  .hero-actions .btn { min-height: 46px; padding: 0 16px; font-size: 12px; letter-spacing: 0.04em; }
+  .hero-stats li { font-size: 10px; letter-spacing: 0.12em; }
 }
-/* Notebooks/tablets deitados: mais espaço para o texto, para o título caber em 4 linhas. */
-@media (min-width: 981px) and (max-width: 1240px) {
-  .hero { grid-template-columns: 1.3fr 0.7fr; }
-  .hero-stats li { white-space: nowrap; }
-}
+/* Tela baixa: os números saem para o texto caber. */
 @media (min-width: 981px) and (max-height: 620px) {
   .hero-stats { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-copy > *, .hero-art img, .hero-scroll::after { animation: none; }
+  .hero-panel > *, .hero-stats, .hero-art img { animation: none; }
 }
 
 .btn {
@@ -1353,16 +1340,14 @@ h2.display em { font-style: italic; color: var(--red); }
   .grid-books, .contest-grid, .contact-grid, .footer-grid { grid-template-columns: 1fr 1fr; }
   .landscape { clip-path: none; }
   .landscape img { min-height: 360px; }
-  .hero-actions { justify-content: center; }
   .split-story .copy p { max-width: none; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
-  /* No tablet/celular a ilustração vira fundo do hero e o texto vem por cima, embaixo. */
-  .hero-art { position: absolute; inset: 0; z-index: 0; }
-  .hero-art img { object-position: 50% 18%; }
-  .hero-art::before {
-    background: linear-gradient(180deg, rgba(138, 28, 28, 0.15) 0%, rgba(138, 28, 28, 0.5) 34%, rgba(102, 28, 22, 0.94) 62%, #451a12 100%);
-  }
-  .hero-copy { background: transparent; justify-content: flex-end; }
-  .corner, .hero-scroll { display: none; }
+  /* No tablet/celular a foto fica no fundo (moça no alto) e o card vem embaixo, na largura toda. */
+  .hero { display: block; min-height: 0; padding: 0 0 16px; }
+  .hero-art { position: relative; height: 52vh; height: 52svh; }
+  .hero-art img { object-position: 84% 50%; }
+  .hero-art::after { background: linear-gradient(180deg, rgba(28, 23, 20, 0) 60%, #1c1714 100%); }
+  .hero-copy { width: auto; min-height: 0; margin: -64px 16px 0; }
+  .hero-stats { min-height: 0; }
   .admin-shell { grid-template-columns: 1fr; }
   .nav-toggle { display: block; }
   .nav, .header-cta { display: none; }
@@ -1387,7 +1372,11 @@ h2.display em { font-style: italic; color: var(--red); }
   .badge { width: 92px; height: 92px; right: -14px; bottom: -26px; }
   .badge::before { inset: 21px; }
   .badge img { width: 32px; }
-  :root { --header-h: 64px; }
+  :root { --header-h: 76px; }
+  .brand { gap: 10px; }
+  .brand-mark img { height: 52px; }
+  .brand-text strong { font-size: 22px; }
+  .brand-text em { font-size: 10px; letter-spacing: 0.36em; }
   .contest-grid, .contact-grid, .footer-grid, .stats { grid-template-columns: 1fr; }
   /* Livros (destaques da inicial e biblioteca): dois lado a lado, como no tablet, com a capa em escala menor.
      Os destaques são 5; o 5º fica de fora para fechar duas fileiras certinhas. */
@@ -1400,11 +1389,13 @@ h2.display em { font-style: italic; color: var(--red); }
   .grid-books .book-cover-kicker { top: 14px; left: 12px; right: 12px; font-size: 7.5px; letter-spacing: 0.22em; }
   .grid-books .book-cover-meta { font-size: 9.5px; margin-top: 6px; }
   .grid-books .book-meta { font-size: 9.5px; letter-spacing: 0.08em; }
-  .hero-copy, .split-story .copy, .farmers-copy, .farmers-photo { padding: 40px 22px; }
-  .hero-copy { padding-bottom: 96px; } /* deixa os botões acima do botão flutuante do WhatsApp */
-  .hero h1 { font-size: clamp(34px, 9.5vw, 48px); }
-  .hero h1 > span { white-space: normal; } /* no celular as linhas podem quebrar */
-  .hero .lede { font-size: 18px; }
+  .hero-copy { --hero-pad-x: 22px; }
+  .hero-panel { padding-block: 32px; }
+  .split-story .copy, .farmers-copy, .farmers-photo { padding: 32px 22px; }
+  .hero { padding-bottom: 84px; } /* o card termina acima do botão flutuante do WhatsApp */
+  .hero-art { height: 46vh; height: 46svh; }
+  .hero h1 { font-size: clamp(38px, 10.6vw, 54px); }
+  .hero .lede { font-size: 20px; }
   .hero .kicker { font-size: 10px; letter-spacing: 0.24em; gap: 10px; }
   .hero .kicker::before { width: 24px; }
   .hero-actions { gap: 8px; flex-wrap: nowrap; }
@@ -1413,7 +1404,10 @@ h2.display em { font-style: italic; color: var(--red); }
   .section-head.stack-mobile { flex-direction: column; align-items: stretch; gap: 16px; text-align: center; }
   .section-head.stack-mobile .btn { align-self: center; }
   .hero-actions .btn { min-height: 44px; padding: 0 14px; font-size: 11px; letter-spacing: 0.06em; white-space: nowrap; }
-  .hero-stats, .topbar-handle, .topbar-line { display: none; }
+  .topbar-handle, .topbar-line { display: none; }
+  .hero-stats { justify-content: space-around; gap: 10px; padding-block: 14px; }
+  .hero-stats li { font-size: 9px; letter-spacing: 0.1em; }
+  .hero-stats strong { font-size: 26px; }
   .frame { padding: 10px 10px 0; transform: rotate(-1.2deg); }
   .kente-medal { width: 52px; height: 52px; }
   .kente-medal .adinkra { width: 26px; height: 26px; }
@@ -1427,7 +1421,8 @@ h2.display em { font-style: italic; color: var(--red); }
 
 /* Preloader (js/preloader.js) */
 html.is-preloading { overflow: hidden; }
-html.is-preloading .hero-copy > *,
+html.is-preloading .hero-panel > *,
+html.is-preloading .hero-stats,
 html.is-preloading .hero-art img { animation-play-state: paused; }
 .preloader {
   position: fixed;
