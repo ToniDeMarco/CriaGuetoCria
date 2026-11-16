@@ -187,7 +187,7 @@ function minifyCss(css) {
 
 // Classes que entram depois pelo JavaScript e afetam a primeira tela.
 const SAFE_CLASSES = [
-  "preloader", "preloader-inner", "preloader-mark", "preloader-name", "preloader-pct", "preloader-caption",
+  "preloader", "preloader-inner", "preloader-mark", "preloader-ghost", "preloader-logo", "preloader-pct", "preloader-caption",
   "preloader-bar", "is-preloading", "is-done", "is-leaving", "is-open", "is-active", "has-image", "book-cover-img",
 ];
 
@@ -240,14 +240,14 @@ function jsonLd(file, html, { CGC, UI }) {
     "@id": abs("#editora"),
     name: s.name,
     url: abs(),
-    logo: abs("assets/img/apple-touch-icon.png"),
+    logo: abs("assets/img/logo-cria-gueto-cria.png"),
     image: abs("assets/img/og-cria-gueto-cria.jpg"),
     slogan: s.tagline,
     description: s.tagline + ". Biblioteca digital, concursos literários e quatro linhas editoriais: Raízes, Travessias, Ancestralidade e Vivências.",
     email: s.email,
     address: { "@type": "PostalAddress", addressLocality: String(s.city).split(/\s+—\s+/)[0], addressCountry: "BR" },
-    sameAs: [s.instagram, s.youtube].filter(Boolean),
-    contactPoint: { "@type": "ContactPoint", contactType: "atendimento", telephone: "+" + s.whatsapp, availableLanguage: "pt-BR" },
+    sameAs: [s.instagram, s.facebook, s.youtube, s.whatsappChannel].filter(Boolean),
+    contactPoint: { "@type": "ContactPoint", contactType: "atendimento", email: s.email, availableLanguage: "pt-BR" },
     knowsAbout: ["literatura negra", "autoras negras", "literatura brasileira contemporânea", "concursos literários", "poesia", "romance", "ensaio"],
   };
   const site = {
@@ -428,7 +428,7 @@ function llms({ CGC, UI }) {
     `- [Biblioteca digital](${link("biblioteca.html")}): acervo com ${books.length} títulos, busca por título, autora ou ISBN.`,
     `- [Concursos literários](${link("concursos.html")}): editais e regulamentos oficiais.`,
     `- [A editora](${link("sobre.html")}): manifesto e linhas editoriais.`,
-    `- [Contato](${link("contato.html")}): WhatsApp, Instagram e YouTube.`,
+    `- [Contato](${link("contato.html")}): e-mail, canal no WhatsApp, Instagram, Facebook e YouTube.`,
     "",
     "## Linhas editoriais",
     "",
@@ -453,8 +453,9 @@ function llms({ CGC, UI }) {
     "",
     "## Contato",
     "",
-    `- WhatsApp: +${s.whatsapp}`,
+    `- Canal no WhatsApp (só avisos): ${s.whatsappChannel}`,
     `- Instagram: ${s.instagram}`,
+    ...(s.facebook ? [`- Facebook: ${s.facebook}`] : []),
     `- YouTube: ${s.youtube}`,
     `- E-mail: ${s.email}`,
     "",

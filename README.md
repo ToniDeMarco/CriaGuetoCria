@@ -40,7 +40,7 @@ Isso gera as versões WebP em `assets/img/`, em várias larguras. O build també
 Preencha os IDs em `js/config.js` (`analytics`): Google Analytics 4, Google Ads (e os rótulos de conversão) e Pixel da Meta.
 Os scripts só carregam depois que a visitante aceita o aviso de cookies.
 
-Conversões enviadas: clique no WhatsApp, abrir ficha de livro, "Ler na biblioteca" e abrir regulamento.
+Conversões enviadas: clique em link de e-mail (conversão "contato"), abrir ficha de livro, "Ler na biblioteca" e abrir regulamento.
 
 Links úteis para campanhas:
 

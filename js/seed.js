@@ -2,11 +2,12 @@ window.CGC_SEED = {
   settings: {
     name: "Cria Gueto Cria",
     tagline: "Editora de mulheres negras para mulheres negras",
-    instagram: "https://instagram.com/criaguetocria",
+    instagram: "https://www.instagram.com/criaguetocria/",
     instagramHandle: "@criaguetocria",
+    facebook: "https://www.facebook.com/profile.php?id=100090694973057",
     youtube: "https://youtube.com/@criaguetocria",
-    whatsapp: "5511999999999",
-    email: "olivia.t@example.org",
+    whatsappChannel: "https://www.whatsapp.com/channel/0029VbAxoKG2phHVxTX6H72T", // canal: só avisos, não recebe mensagens
+    email: "criaguetocria@gmail.com",
     city: "Goiânia — Brasil",
     manifesto:
       "Publicamos o que o mercado insiste em não ouvir. Livros escritos por mulheres negras, para mulheres negras — com o rigor de uma casa editorial e a urgência de quem constrói território.",
@@ -25,7 +26,7 @@ window.CGC_SEED = {
       regulation: `<h2>1. Do objeto</h2>
 <p>O Prêmio Carolina Maria de Jesus 2026 destina-se a manuscritos inéditos de romance, escritos em língua portuguesa, de autoria exclusiva de mulheres negras (cis ou trans), maiores de 18 anos, residentes no Brasil.</p>
 <h2>2. Das inscrições</h2>
-<p>As inscrições serão recebidas exclusivamente pelo e-mail <strong>olivia.t@example.org</strong> até 15 de dezembro de 2026, às 23h59 (horário de Brasília). Cada autora poderá inscrever um único original.</p>
+<p>As inscrições serão recebidas exclusivamente pelo e-mail <strong>criaguetocria@gmail.com</strong> até 15 de dezembro de 2026, às 23h59 (horário de Brasília). Cada autora poderá inscrever um único original.</p>
 <h2>3. Do manuscrito</h2>
 <ul>
 <li>Extensão: entre 40.000 e 90.000 palavras.</li>
@@ -59,7 +60,7 @@ window.CGC_SEED = {
 <h2>2. Dos critérios</h2>
 <p>Serão considerados o vigor da linguagem, a densidade espiritual e política do texto, e a recusa ao exotismo. Não há tema obrigatório, mas a casa privilegia escritas em trânsito com as religiões de matriz africana, a oralidade e os territórios negros.</p>
 <h2>3. Do envio</h2>
-<p>PDF único, até 8 páginas, para <strong>olivia.t@example.org</strong>, assunto: “Poesia de Terreiro — Nome da autora”. Prazo: 20 de novembro de 2026.</p>
+<p>PDF único, até 8 páginas, para <strong>criaguetocria@gmail.com</strong>, assunto: “Poesia de Terreiro — Nome da autora”. Prazo: 20 de novembro de 2026.</p>
 <h2>4. Da seleção</h2>
 <p>Até 30 autoras serão publicadas. Cada selecionada receberá 10 exemplares e cota de 8% sobre as vendas da antologia, rateada igualmente.</p>`,
     },
@@ -80,7 +81,7 @@ window.CGC_SEED = {
 <h2>3. Da remuneração</h2>
 <p>R$ 400,00 por original aprovado, pagos em até 30 dias após a confirmação, mediante nota de direitos autorais.</p>
 <h2>4. Do envio</h2>
-<p>Um texto por e-mail, a cada 90 dias, para olivia.t@example.org. Resposta em até 45 dias. O silêncio após esse prazo equivale a recusa.</p>`,
+<p>Um texto por e-mail, a cada 90 dias, para criaguetocria@gmail.com. Resposta em até 45 dias. O silêncio após esse prazo equivale a recusa.</p>`,
     },
   ],
   books: [

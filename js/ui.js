@@ -2,9 +2,9 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-  function waLink(phone, text) {
-    const msg = encodeURIComponent(text || "Olá, Cria Gueto Cria. Vim pelo site.");
-    return "https://wa.me/" + String(phone).replace(/\D/g, "") + "?text=" + msg;
+  // O WhatsApp da casa é um canal (só avisos, não recebe mensagens): conversas vão por e-mail.
+  function mailLink(email, subject) {
+    return "mailto:" + String(email || "").trim() + (subject ? "?subject=" + encodeURIComponent(subject) : "");
   }
 
   function headerHTML(page, s) {
@@ -16,13 +16,7 @@
       </div>
       <header class="site-header">
         <a class="brand" href="index.html" title="Início">
-          <span class="brand-mark" aria-hidden="true">
-            <img src="assets/img/sankofa-mark.webp" alt="" width="49" height="46" />
-          </span>
-          <span class="brand-text">
-            <strong>Cria Gueto Cria</strong>
-            <em>editora</em>
-          </span>
+          <img class="brand-logo" src="assets/img/logo-cria-gueto-cria.webp" alt="Cria Gueto Cria, editora" width="481" height="480" />
         </a>
         <button class="nav-toggle" aria-label="Abrir menu" aria-expanded="false">
           <span></span><span></span>
@@ -34,7 +28,7 @@
           <a href="sobre.html" class="${page === "sobre" ? "is-active" : ""}">A editora</a>
           <a href="contato.html" class="${page === "contato" ? "is-active" : ""}">Contato</a>
         </nav>
-        <a class="header-cta" href="${waLink(s.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="header-cta" href="${escapeHtml(s.whatsappChannel)}" target="_blank" rel="noopener" title="Seguir o canal no WhatsApp">WhatsApp</a>
       </header>`;
   }
 
@@ -56,9 +50,10 @@
           <div>
             <p class="footer-k">Redes</p>
             <a href="${escapeHtml(s.instagram)}" target="_blank" rel="noopener">Instagram ${escapeHtml(s.instagramHandle)}</a>
+            ${s.facebook ? `<a href="${escapeHtml(s.facebook)}" target="_blank" rel="noopener">Facebook</a>` : ""}
             <a href="${escapeHtml(s.youtube)}" target="_blank" rel="noopener">YouTube</a>
-            <a href="${waLink(s.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>
-            <a href="mailto:${escapeHtml(s.email)}">${escapeHtml(s.email)}</a>
+            <a href="${escapeHtml(s.whatsappChannel)}" target="_blank" rel="noopener">Canal no WhatsApp</a>
+            <a href="${escapeHtml(mailLink(s.email))}">${escapeHtml(s.email)}</a>
           </div>
         </div>
         <div class="footer-bottom">
@@ -66,7 +61,7 @@
           <span>Publicar é território.</span>
         </div>
       </footer>
-      <a class="wa-float" href="${waLink(s.whatsapp)}" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+      <a class="wa-float" href="${escapeHtml(s.whatsappChannel)}" target="_blank" rel="noopener" aria-label="Seguir o canal no WhatsApp" title="Seguir o canal no WhatsApp">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.15 6.4 2.15 11.84c0 1.74.46 3.44 1.34 4.94L2 22l5.37-1.4a10 10 0 0 0 4.67 1.18h.01c5.46 0 9.89-4.4 9.89-9.84C21.94 6.4 17.5 2 12.04 2Zm5.76 14.16c-.24.68-1.4 1.26-1.93 1.34-.5.08-1.12.14-1.8-.11-.41-.16-.94-.3-1.62-.6-2.85-1.23-4.7-4.1-4.84-4.3-.14-.18-1.16-1.54-1.16-2.94 0-1.4.74-2.08 1-2.36.24-.26.54-.34.72-.34h.52c.16 0 .4-.06.62.48.24.56.8 1.94.86 2.08.08.14.12.3.02.48-.1.18-.14.3-.28.46-.14.16-.3.36-.42.48-.14.14-.28.28-.12.54.16.26.7 1.16 1.5 1.88 1.04.92 1.9 1.2 2.18 1.34.26.14.42.12.58-.06.16-.18.68-.8.86-1.08.18-.26.36-.22.6-.12.26.08 1.64.78 1.92.92.28.14.46.22.52.34.08.12.08.7-.16 1.38Z"/></svg>
       </a>`;
   }
@@ -176,18 +171,30 @@
 
   function contactCards(s) {
     return `
+        <a class="contact-card is-wide" href="${escapeHtml(mailLink(s.email, "Contato pelo site"))}">
+          <p class="eyebrow">Conversa</p>
+          <h3>E-mail</h3>
+          <p>${escapeHtml(s.email)}</p>
+          <p>Originais, pedidos do acervo, imprensa e dúvidas sobre os concursos.</p>
+        </a>
+        <a class="contact-card" href="${escapeHtml(s.whatsappChannel)}" target="_blank" rel="noopener">
+          <p class="eyebrow">Canal</p>
+          <h3>WhatsApp</h3>
+          <p>Canal da Cria Gueto Cria</p>
+          <p>Avisos de lançamentos, editais e eventos.</p>
+        </a>
         <a class="contact-card" href="${escapeHtml(s.instagram)}" target="_blank" rel="noopener">
           <p class="eyebrow">Rede</p>
           <h3>Instagram</h3>
           <p>${escapeHtml(s.instagramHandle)}</p>
           <p>Bastidores, lançamentos e lives da casa.</p>
-        </a>
-        <a class="contact-card" href="${waLink(s.whatsapp)}" target="_blank" rel="noopener">
-          <p class="eyebrow">Conversa</p>
-          <h3>WhatsApp</h3>
-          <p>+${escapeHtml(s.whatsapp)}</p>
-          <p>Pedidos do acervo, imprensa e suporte aos concursos.</p>
-        </a>
+        </a>${s.facebook ? `
+        <a class="contact-card" href="${escapeHtml(s.facebook)}" target="_blank" rel="noopener">
+          <p class="eyebrow">Comunidade</p>
+          <h3>Facebook</h3>
+          <p>Cria Gueto Cria</p>
+          <p>Novidades, eventos e chamadas da casa.</p>
+        </a>` : ""}
         <a class="contact-card" href="${escapeHtml(s.youtube)}" target="_blank" rel="noopener">
           <p class="eyebrow">Vídeo</p>
           <h3>YouTube</h3>
@@ -245,7 +252,7 @@
             </ul>
             <div class="modal-actions">
               <a class="btn btn-solid" href="${preview || book.driveUrl}" target="_blank" rel="noopener">Ler na biblioteca</a>
-              <a class="btn btn-ghost" href="${waLink(s.whatsapp, "Quero saber sobre o livro: " + book.title)}" target="_blank" rel="noopener">Pedir no WhatsApp</a>
+              <a class="btn btn-ghost" href="${escapeHtml(mailLink(s.email, "Quero saber sobre o livro: " + book.title))}">Pedir por e-mail</a>
             </div>
             <p class="fine">O original digital está no acervo da editora (Google Drive). O link abre a pasta ou o arquivo compartilhado.</p>
           </div>
@@ -277,7 +284,7 @@
     formatDate,
     statusLabel,
     openBookModal,
-    waLink,
+    mailLink,
     coverStyle,
     coverImg,
     coverClass,

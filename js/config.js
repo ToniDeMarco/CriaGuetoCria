@@ -11,7 +11,7 @@ window.CGC_CONFIG = {
     ga4: "", // Google Analytics 4, ex.: "G-XXXXXXXXXX"
     googleAds: "", // Google Ads, ex.: "AW-123456789"
     // Rótulos de conversão do Google Ads (Metas > Conversões), ex.: "AW-123456789/AbCdEf"
-    adsConversions: { whatsapp: "", leitura: "" },
+    adsConversions: { contato: "", leitura: "" }, // contato = clique em qualquer link de e-mail
     metaPixel: "", // Pixel da Meta (Facebook/Instagram), ex.: "123456789012345"
   },
 };

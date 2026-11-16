@@ -36,7 +36,7 @@
         <div class="stat"><b>${data.contests.filter((c) => CGC.statusOf(c) !== "encerrado").length}</b>chamadas ativas</div>
       </div>
       <p>Esta área alimenta o site público. Os livros apontam para o Google Drive da editora. Os concursos publicam o regulamento integral.</p>
-      <p class="warn">O que você salva aqui vai direto para o site. Editais com prazo vencido aparecem como encerrados automaticamente. Troque o WhatsApp, Instagram e YouTube em Configurações.</p>
+      <p class="warn">O que você salva aqui vai direto para o site. Editais com prazo vencido aparecem como encerrados automaticamente. Troque o WhatsApp, Instagram, Facebook e YouTube em Configurações.</p>
     `;
   }
 
@@ -208,8 +208,9 @@
       <h1>Configurações</h1>
       <div class="field"><span>Instagram (URL)</span><input id="ig" value="${CGCUI.escapeHtml(s.instagram)}" /></div>
       <div class="field"><span>Handle</span><input id="igh" value="${CGCUI.escapeHtml(s.instagramHandle)}" /></div>
+      <div class="field"><span>Facebook (URL)</span><input id="fb" value="${CGCUI.escapeHtml(s.facebook || "")}" /></div>
       <div class="field"><span>YouTube</span><input id="yt" value="${CGCUI.escapeHtml(s.youtube)}" /></div>
-      <div class="field"><span>WhatsApp (DDI+DDD+número, só dígitos)</span><input id="wa" value="${CGCUI.escapeHtml(s.whatsapp)}" /></div>
+      <div class="field"><span>Canal do WhatsApp (URL)</span><input id="wa" value="${CGCUI.escapeHtml(s.whatsappChannel || "")}" /></div>
       <div class="field"><span>E-mail</span><input id="em" value="${CGCUI.escapeHtml(s.email)}" /></div>
       <div class="field"><span>Cidade (barra do topo)</span><input id="ct" value="${CGCUI.escapeHtml(s.city)}" /></div>
       <button class="btn btn-solid" id="save-s">Salvar canais</button>
@@ -229,8 +230,9 @@
       const ok = await run(saveS, () => CGC.updateSettings({
         instagram: document.getElementById("ig").value.trim(),
         instagramHandle: document.getElementById("igh").value.trim(),
+        facebook: document.getElementById("fb").value.trim(),
         youtube: document.getElementById("yt").value.trim(),
-        whatsapp: document.getElementById("wa").value.trim(),
+        whatsappChannel: document.getElementById("wa").value.trim(),
         email: document.getElementById("em").value.trim(),
         city: document.getElementById("ct").value.trim(),
       }));

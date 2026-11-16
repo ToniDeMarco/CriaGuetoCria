@@ -3,11 +3,11 @@
 // LGPD: nenhum script de terceiros é carregado antes do "Aceitar" no aviso de cookies.
 //
 // Conversões enviadas:
-//   WhatsApp (qualquer link wa.me)      -> GA4 generate_lead · Meta Contact · Ads conversão "whatsapp"
+//   E-mail (qualquer link mailto:)      -> GA4 generate_lead · Meta Contact · Ads conversão "contato"
 //   Abrir ficha de livro                -> GA4 view_item · Meta ViewContent
 //   "Ler na biblioteca" (Drive)         -> GA4 select_content · Meta ViewContent · Ads conversão "leitura"
 //   Abrir regulamento de concurso       -> GA4 view_regulation · Meta ViewContent
-//   Instagram / YouTube                 -> GA4 click_social
+//   Canal WhatsApp / redes sociais      -> GA4 click_social
 (function () {
   const cfg = (window.CGC_CONFIG && window.CGC_CONFIG.analytics) || {};
   const ids = { ga4: cfg.ga4 || "", ads: cfg.googleAds || "", meta: cfg.metaPixel || "" };
@@ -80,10 +80,11 @@
     }
     if (!a) return;
     const href = a.getAttribute("href") || "";
-    if (/wa\.me\//.test(href)) track("generate_lead", "Contact", { method: "whatsapp", page: location.pathname }, "whatsapp");
+    if (/^mailto:/i.test(href)) track("generate_lead", "Contact", { method: "email", page: location.pathname }, "contato");
+    else if (/whatsapp\.com\/channel\//.test(href)) track("click_social", null, { link_url: href, method: "whatsapp_canal" });
     else if (/drive\.google\.com/.test(href)) track("select_content", "ViewContent", { content_type: "leitura", content_name: document.title }, "leitura");
     else if (/concurso\.html\?id=/.test(href)) track("view_regulation", "ViewContent", { content_type: "regulamento" });
-    else if (/instagram\.com|youtube\.com/.test(href)) track("click_social", null, { link_url: href });
+    else if (/instagram\.com|facebook\.com|youtube\.com/.test(href)) track("click_social", null, { link_url: href });
   });
 
   function banner() {

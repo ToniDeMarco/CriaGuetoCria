@@ -140,24 +140,9 @@ button, input, select, textarea { font-family: inherit; }
   height: 6px;
   background: var(--kente);
 }
-.brand { display: flex; align-items: center; gap: 14px; color: var(--red-deep); }
-.brand-mark { color: var(--red); display: grid; place-items: center; }
-.brand-mark img { height: 66px; width: auto; }
-.brand-text { display: flex; flex-direction: column; line-height: 1.05; }
-.brand-text strong {
-  font-family: var(--display);
-  font-size: 27px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-.brand-text em {
-  font-style: normal;
-  font-size: 11px;
-  letter-spacing: 0.42em;
-  margin-top: 3px;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
+/* Logo (letreiro "Cria Gueto Cria" em três linhas): já traz o nome, então vai sozinha. */
+.brand { display: flex; align-items: center; }
+.brand-logo { height: 72px; width: auto; }
 .nav { margin-left: auto; display: flex; gap: 22px; }
 .nav a {
   font-size: 13px;
@@ -1109,7 +1094,7 @@ h2.display em { font-style: italic; color: var(--red); }
   font-weight: 600;
   fill: #f7efe2;
 }
-/* disco central marfim onde fica a sankofa */
+/* disco central marfim onde fica a logo */
 .badge::before {
   content: "";
   position: absolute;
@@ -1122,7 +1107,7 @@ h2.display em { font-style: italic; color: var(--red); }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 42px;
+  width: 46px;
   height: auto;
   transform: translate(-50%, -50%);
 }
@@ -1135,8 +1120,18 @@ h2.display em { font-style: italic; color: var(--red); }
   background: linear-gradient(150deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%);
   pointer-events: none;
 }
-.prose { font-family: var(--serif); font-size: 20px; color: var(--ink-soft); }
-.prose p { margin: 0 0 16px; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+/* Texto corrido do "Sobre": a Cormorant é fina demais para parágrafos longos sobre o fundo texturizado,
+   então o corpo usa a sans (Outfit) em tinta escura, alinhado à esquerda (o justificado abria buracos entre as palavras). */
+.prose { font-family: var(--sans); font-size: 17px; line-height: 1.7; color: var(--ink); }
+.prose p { margin: 0 0 18px; max-width: 64ch; }
+.prose h2.display {
+  font-size: clamp(26px, 2.6vw, 36px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+@media (max-width: 640px) {
+  .prose { font-size: 16px; }
+}
 
 .contact-grid {
   max-width: var(--max);
@@ -1145,6 +1140,8 @@ h2.display em { font-style: italic; color: var(--red); }
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
 }
+/* E-mail (o canal de conversa) ocupa duas colunas: fecha a grade com o canal do WhatsApp ao lado. */
+.contact-card.is-wide { grid-column: span 2; }
 /* Cards com listra kente (concursos e contato): no hover o card sobe, a listra engrossa
    e a estampa corre como a faixa das linhas. O contato, que é todo clicável, ganha a seta. */
 .contact-card {
@@ -1371,13 +1368,11 @@ h2.display em { font-style: italic; color: var(--red); }
   .tape.r { right: -20px; }
   .badge { width: 92px; height: 92px; right: -14px; bottom: -26px; }
   .badge::before { inset: 21px; }
-  .badge img { width: 32px; }
+  .badge img { width: 36px; }
   :root { --header-h: 76px; }
-  .brand { gap: 10px; }
-  .brand-mark img { height: 52px; }
-  .brand-text strong { font-size: 22px; }
-  .brand-text em { font-size: 10px; letter-spacing: 0.36em; }
+  .brand-logo { height: 58px; }
   .contest-grid, .contact-grid, .footer-grid, .stats { grid-template-columns: 1fr; }
+  .contact-card.is-wide { grid-column: auto; }
   /* Livros (destaques da inicial e biblioteca): dois lado a lado, como no tablet, com a capa em escala menor.
      Os destaques são 5; o 5º fica de fora para fechar duas fileiras certinhas. */
   .grid-books { grid-template-columns: 1fr 1fr; gap: 22px 14px; }
@@ -1453,33 +1448,17 @@ html.is-preloading .hero-art img { animation-play-state: paused; }
   text-align: center;
 }
 .preloader-mark {
-  width: clamp(130px, 22vmin, 190px);
-  height: auto;
-  overflow: visible;
+  position: relative;
+  width: clamp(150px, 26vmin, 220px);
+  aspect-ratio: 1;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1.4);
 }
-.preloader-mark image { opacity: 0; }
-.preloader-mark path {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 3.4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  transition: opacity 0.5s ease;
-}
-.preloader.is-done .preloader-mark path { opacity: 0; }
-.preloader-name {
-  margin: 26px 0 0;
-  font-family: var(--display);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.36em;
-  text-transform: uppercase;
-  color: var(--red);
-}
+.preloader-mark img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.preloader-ghost { opacity: 0.12; filter: grayscale(1); }
+.preloader-logo { clip-path: inset(0 100% 0 0); }
+.preloader.is-done .preloader-mark { transform: scale(1.05); }
 .preloader-pct {
-  margin: 12px 0 0;
+  margin: 22px 0 0;
   font-family: var(--sans);
   font-weight: 700;
   font-size: clamp(44px, 8vmin, 72px);

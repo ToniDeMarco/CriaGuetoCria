@@ -30,7 +30,7 @@ create table if not exists public.contests (
   created_at timestamptz not null default now()
 );
 
--- Uma única linha (id = 1) com os canais da editora: Instagram, WhatsApp, YouTube, e-mail, cidade.
+-- Uma única linha (id = 1) com os canais da editora: Instagram, Facebook, WhatsApp, YouTube, e-mail, cidade.
 create table if not exists public.settings (
   id int primary key default 1 check (id = 1),
   data jsonb not null default '{}'
