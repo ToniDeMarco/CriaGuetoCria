@@ -159,7 +159,7 @@
       document.getElementById("featured-books").innerHTML = books.map((b, i) => CGCUI.bookCard(b, i)).join("");
       document.getElementById("featured-books").addEventListener("click", (e) => {
         const card = e.target.closest(".book-card");
-        if (card) CGCUI.openBookModal(card.dataset.id);
+        if (card) CGCUI.openBookModal(card.dataset.id, "destaques");
       });
       document.getElementById("home-contests").innerHTML = CGC.contests().map((c) => CGCUI.contestCard(c)).join("");
     });

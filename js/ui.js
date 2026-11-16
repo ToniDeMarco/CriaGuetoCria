@@ -222,13 +222,15 @@
     return { aberto: "Inscrições abertas", continuo: "Chamada contínua", encerrado: "Encerrado" }[s] || s;
   }
 
-  function openBookModal(id) {
+  // origem: de onde a ficha foi aberta ("destaques", "biblioteca", "link_direto"), para a medição.
+  function openBookModal(id, origem = "") {
     const book = CGC.book(id);
     if (!book) return;
     const s = CGC.settings();
     const preview = CGC.drivePreview(book.driveUrl);
     const modal = document.createElement("div");
     modal.className = "modal-root";
+    modal.dataset.id = book.id;
     modal.innerHTML = `
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="book-title">
         <button class="modal-close" aria-label="Fechar">×</button>
@@ -251,7 +253,7 @@
               <li><span>Páginas</span> ${book.pages}</li>
             </ul>
             <div class="modal-actions">
-              <a class="btn btn-solid" href="${preview || book.driveUrl}" target="_blank" rel="noopener">Ler na biblioteca</a>
+              <a class="btn btn-solid" href="${preview || book.driveUrl}" target="_blank" rel="noopener" data-acao="ler">Ler na biblioteca</a>
               <a class="btn btn-ghost" href="${escapeHtml(mailLink(s.email, "Quero saber sobre o livro: " + book.title))}">Pedir por e-mail</a>
             </div>
             <p class="fine">O original digital está no acervo da editora (Google Drive). O link abre a pasta ou o arquivo compartilhado.</p>
@@ -260,6 +262,7 @@
       </div>`;
     document.body.appendChild(modal);
     requestAnimationFrame(() => modal.classList.add("is-on"));
+    document.dispatchEvent(new CustomEvent("cgc:livro", { detail: { book, origem } })); // js/analytics.js
     const esc = (e) => {
       if (e.key === "Escape") close();
     };

@@ -1,17 +1,24 @@
-// Medição para tráfego pago: Google Analytics 4, Google Ads e Pixel da Meta.
+// Medição: Google Tag Manager (ou GA4 direto), Google Ads e Pixel da Meta.
+// Com GTM, cada evento abaixo entra na camada de dados como { event: "<nome>", ...parâmetros }.
 // Configure os IDs em js/config.js. Sem IDs, este arquivo não faz nada.
 // LGPD: nenhum script de terceiros é carregado antes do "Aceitar" no aviso de cookies.
 //
-// Conversões enviadas:
-//   E-mail (qualquer link mailto:)      -> GA4 generate_lead · Meta Contact · Ads conversão "contato"
-//   Abrir ficha de livro                -> GA4 view_item · Meta ViewContent
-//   "Ler na biblioteca" (Drive)         -> GA4 select_content · Meta ViewContent · Ads conversão "leitura"
-//   Abrir regulamento de concurso       -> GA4 view_regulation · Meta ViewContent
-//   Canal WhatsApp / redes sociais      -> GA4 click_social
+// Eventos enviados ao GA4 (parâmetros entre chaves):
+//   view_item       Abrir a ficha de um livro {livro, autora, linha, genero, origem} + items
+//                   origem: destaques (inicial), biblioteca ou link_direto (biblioteca.html?livro=ID)
+//                   · Meta ViewContent
+//   ler_livro       "Ler na biblioteca" (abre o Drive) {livro, autora, linha, genero} + items
+//                   · Meta ViewContent · Ads conversão "leitura"
+//   clique_contato  Qualquer canal de contato {canal, local, livro?}
+//                   canal: email, whatsapp, instagram, facebook, youtube
+//                   local: cabecalho, rodape, botao_flutuante, pagina_contato, ficha_livro, regulamento, pagina
+//                   · e-mail também: Meta Contact · Ads conversão "contato"
+//   view_regulation Abrir regulamento de concurso {concurso} · Meta ViewContent
+// Para ver os parâmetros nos relatórios, cadastre-os no GA4 como dimensões personalizadas (README).
 (function () {
   const cfg = (window.CGC_CONFIG && window.CGC_CONFIG.analytics) || {};
-  const ids = { ga4: cfg.ga4 || "", ads: cfg.googleAds || "", meta: cfg.metaPixel || "" };
-  if (!ids.ga4 && !ids.ads && !ids.meta) return;
+  const ids = { gtm: cfg.gtm || "", ga4: cfg.ga4 || "", ads: cfg.googleAds || "", meta: cfg.metaPixel || "" };
+  if (!ids.gtm && !ids.ga4 && !ids.ads && !ids.meta) return;
 
   const KEY = "cgc.consent";
   let loaded = false;
@@ -39,9 +46,14 @@
   function load() {
     if (loaded) return;
     loaded = true;
+    window.dataLayer = window.dataLayer || [];
+    if (ids.gtm) {
+      // Mesmo início do código oficial do GTM, só que depois do consentimento.
+      dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+      script("https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(ids.gtm));
+    }
     const gtagId = ids.ga4 || ids.ads;
     if (gtagId) {
-      window.dataLayer = window.dataLayer || [];
       window.gtag = function () {
         dataLayer.push(arguments);
       };
@@ -61,30 +73,77 @@
   }
 
   // Evento único que vira GA4 + Meta + conversão do Ads, conforme o que estiver configurado.
-  function track(ga4Name, metaName, params, adsKey) {
+  // metaParams: parâmetros próprios para o Pixel da Meta (sem eles, vão os mesmos do GA4).
+  function track(ga4Name, metaName, params, adsKey, metaParams) {
     if (!loaded) return;
+    if (ids.gtm) {
+      // No GTM o evento vai para a camada de dados; os livros vão em ecommerce.items (formato do GA4).
+      const { items, ...rest } = params || {};
+      if (items) dataLayer.push({ ecommerce: null }); // limpa o item anterior
+      dataLayer.push({ event: ga4Name, ...rest, ...(items ? { ecommerce: { items } } : {}) });
+    }
     if (window.gtag) {
       if (ids.ga4) gtag("event", ga4Name, params || {});
       const label = adsKey && cfg.adsConversions && cfg.adsConversions[adsKey];
       if (label) gtag("event", "conversion", { send_to: label });
     }
-    if (window.fbq && metaName) fbq("track", metaName, params || {});
+    if (window.fbq && metaName) fbq("track", metaName, metaParams || params || {});
+  }
+
+  function bookParams(book) {
+    return {
+      livro: book.title,
+      autora: book.author,
+      linha: book.territory,
+      genero: book.genre,
+      items: [{ item_id: book.id, item_name: book.title, item_brand: book.author, item_category: book.territory, item_category2: book.genre }],
+    };
+  }
+  const bookMeta = (book) => ({ content_type: "product", content_ids: [book.id], content_name: book.title });
+
+  // Ficha aberta (clique no livro ou link direto): o aviso vem de CGCUI.openBookModal.
+  document.addEventListener("cgc:livro", (e) => {
+    const { book, origem } = e.detail;
+    track("view_item", "ViewContent", { ...bookParams(book), origem: origem || "outro" }, null, bookMeta(book));
+  });
+
+  function channelOf(href) {
+    if (/^mailto:/i.test(href)) return "email";
+    if (/whatsapp\.com|wa\.me/i.test(href)) return "whatsapp";
+    if (/instagram\.com/i.test(href)) return "instagram";
+    if (/facebook\.com/i.test(href)) return "facebook";
+    if (/youtube\.com|youtu\.be/i.test(href)) return "youtube";
+    return "";
+  }
+  function placeOf(a) {
+    if (a.closest(".wa-float")) return "botao_flutuante";
+    if (a.closest(".site-header, .topbar")) return "cabecalho";
+    if (a.closest(".site-footer")) return "rodape";
+    if (a.closest(".contact-card")) return "pagina_contato";
+    if (a.closest(".modal-root")) return "ficha_livro";
+    if (/concurso\.html$/.test(location.pathname)) return "regulamento";
+    return "pagina";
   }
 
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a");
-    const card = e.target.closest(".book-card");
-    if (card) {
-      const title = card.querySelector("h3");
-      track("view_item", "ViewContent", { content_type: "livro", content_name: title ? title.textContent : card.dataset.id });
-    }
     if (!a) return;
     const href = a.getAttribute("href") || "";
-    if (/^mailto:/i.test(href)) track("generate_lead", "Contact", { method: "email", page: location.pathname }, "contato");
-    else if (/whatsapp\.com\/channel\//.test(href)) track("click_social", null, { link_url: href, method: "whatsapp_canal" });
-    else if (/drive\.google\.com/.test(href)) track("select_content", "ViewContent", { content_type: "leitura", content_name: document.title }, "leitura");
-    else if (/concurso\.html\?id=/.test(href)) track("view_regulation", "ViewContent", { content_type: "regulamento" });
-    else if (/instagram\.com|facebook\.com|youtube\.com/.test(href)) track("click_social", null, { link_url: href });
+    const modal = a.closest(".modal-root");
+    const book = modal && window.CGC && CGC.book(modal.dataset.id);
+    const canal = channelOf(href);
+    if (canal) {
+      const params = { canal, local: placeOf(a), link_url: a.href };
+      if (book) params.livro = book.title;
+      if (canal === "email") track("clique_contato", "Contact", params, "contato", { content_name: params.local });
+      else track("clique_contato", null, params);
+    } else if (a.dataset.acao === "ler" && book) {
+      track("ler_livro", "ViewContent", bookParams(book), "leitura", bookMeta(book));
+    } else if (/concurso\.html\?id=/.test(href)) {
+      const id = new URL(a.href).searchParams.get("id");
+      const contest = window.CGC && CGC.contest(id);
+      track("view_regulation", "ViewContent", { concurso: contest ? contest.title : id });
+    }
   });
 
   function banner() {

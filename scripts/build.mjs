@@ -9,8 +9,8 @@
 //  4. Gera sitemap.xml, robots.txt e llms.txt (resumo do site e do catálogo para assistentes de IA).
 //  5. Minifica o CSS e regenera as imagens WebP se algum original em assets/originais/ mudou.
 //
-// Endereço do site: variável SITE_URL (ex.: https://criaguetocria.com.br). Na Netlify e na Vercel
-// ele é detectado sozinho; para usar um domínio próprio, defina SITE_URL no painel da hospedagem.
+// Endereço do site: https://www.criaguetocria.com.br (constante DOMINIO, abaixo). Para publicar em outro
+// endereço, defina a variável SITE_URL no painel da hospedagem.
 import { readFile, writeFile, readdir, rm, cp, mkdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import vm from "node:vm";
@@ -24,11 +24,10 @@ const SKIP = new Set([
   "package.json", "package-lock.json", "netlify.toml", "vercel.json", "README.md",
 ]);
 
-const SITE = (
-  process.env.SITE_URL ||
-  process.env.URL || // Netlify
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "")
-).replace(/\/+$/, "");
+// Endereço oficial, com www: é para onde o domínio sem www redireciona. Canonical, sitemap e robots.txt
+// usam este endereço (e não o .vercel.app), senão o Google indexa o endereço errado.
+const DOMINIO = "https://www.criaguetocria.com.br";
+const SITE = (process.env.SITE_URL || DOMINIO).replace(/\/+$/, "");
 const abs = (path = "") => SITE + "/" + path;
 
 // ---------------------------------------------------------------- dados
@@ -46,7 +45,7 @@ async function loadSite() {
   if (ctx.CGC.source !== "supabase") {
     console.warn(`! Acervo do Supabase indisponível (${ctx.CGC.source}${ctx.CGC.error ? ": " + ctx.CGC.error : ""}); usando o catálogo inicial.`);
   }
-  return { CGC: ctx.CGC, UI: ctx.CGCUI };
+  return { CGC: ctx.CGC, UI: ctx.CGCUI, CONFIG: ctx.CGC_CONFIG || {} };
 }
 
 // ---------------------------------------------------------------- CSS
@@ -334,7 +333,9 @@ function jsonLd(file, html, { CGC, UI }) {
 
 function seoTags(file, html, site) {
   const url = file === "index.html" ? abs() : abs(file);
+  const verify = String(site.CONFIG.searchConsole || "").replace(/[^\w-]/g, "");
   return [
+    verify ? `<meta name="google-site-verification" content="${verify}" />` : "",
     `<link rel="canonical" href="${url}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${abs("assets/img/og-cria-gueto-cria.jpg")}" />`,

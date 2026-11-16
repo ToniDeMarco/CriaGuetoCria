@@ -83,13 +83,13 @@
       q.addEventListener("input", render);
       shelf.addEventListener("click", (e) => {
         const card = e.target.closest(".book-card");
-        if (card) CGCUI.openBookModal(card.dataset.id);
+        if (card) CGCUI.openBookModal(card.dataset.id, "biblioteca");
       });
       // ?q=termo já chega buscando; ?livro=ID abre a ficha (links de anúncio e de compartilhamento)
       const params = new URLSearchParams(location.search);
       q.value = params.get("q") || "";
       render();
-      if (params.get("livro")) CGCUI.openBookModal(params.get("livro"));
+      if (params.get("livro")) CGCUI.openBookModal(params.get("livro"), "link_direto");
     });
   </script>
 </body>

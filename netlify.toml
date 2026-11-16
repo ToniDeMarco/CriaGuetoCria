@@ -1,6 +1,5 @@
 # Netlify: roda o build (scripts/build.mjs) e publica a pasta dist/.
-# Domínio próprio: defina SITE_URL em Site configuration > Environment variables
-# (ex.: https://criaguetocria.com.br). Sem isso, usa o endereço .netlify.app.
+# Endereço oficial fixo em scripts/build.mjs (DOMINIO). Outro endereço: defina SITE_URL em Site configuration > Environment variables.
 [build]
   command = "npm run build"
   publish = "dist"
