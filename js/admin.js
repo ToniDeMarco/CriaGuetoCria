@@ -86,23 +86,61 @@
     }));
   }
 
+  // Gênero e linha editorial: lista com o que já existe no acervo + "Outro" para digitar um novo.
+  const GENRES = ["Poesia", "Romance", "Ensaio", "Contos", "Memória", "Infantojuvenil", "Antologia", "Teatro"];
+  const LINES = ["Raízes", "Travessias", "Ancestralidade", "Vivências"];
+  const NEW = "__novo";
+
+  function knownValues(defaults, field, current) {
+    const seen = new Map(); // sem diferença de maiúsculas e acentos: "poesia" e "Poesia" são o mesmo
+    [...defaults, ...CGC.books().map((b) => b[field]), current].forEach((v) => {
+      v = String(v || "").trim();
+      if (v && !seen.has(CGCUI.fold(v))) seen.set(CGCUI.fold(v), v);
+    });
+    return [...seen.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  }
+
+  function choiceField(id, label, current, options) {
+    return `<div class="field"><span>${label}</span>
+        <select id="${id}">${options.map((x) => `<option ${x === current ? "selected" : ""}>${CGCUI.escapeHtml(x)}</option>`).join("")}
+          <option value="${NEW}">+ Outro (digitar novo)</option></select>
+        <input id="${id}-novo" placeholder="Digite o novo valor" hidden />
+      </div>`;
+  }
+
+  // Liga o "Outro" ao campo de texto. Devolve uma função que lê o valor escolhido:
+  // um novo valor igual a um existente (sem contar maiúsculas e acentos) usa a grafia existente.
+  function wireChoice(id, options) {
+    const sel = document.getElementById(id);
+    const input = document.getElementById(id + "-novo");
+    sel.addEventListener("change", () => {
+      input.hidden = sel.value !== NEW;
+      if (!input.hidden) input.focus();
+    });
+    return () => {
+      if (sel.value !== NEW) return sel.value;
+      const typed = input.value.trim().replace(/\s+/g, " ");
+      if (!typed) return "";
+      const same = options.find((o) => CGCUI.fold(o) === CGCUI.fold(typed));
+      return same || typed.charAt(0).toLocaleUpperCase("pt-BR") + typed.slice(1);
+    };
+  }
+
   function bookForm(book) {
     const b = book || {
       title: "", author: "", year: new Date().getFullYear(), genre: "Poesia",
       territory: "Raízes", pages: 120, isbn: "", driveUrl: "", synopsis: "",
     };
+    const genreOptions = knownValues(GENRES, "genre", b.genre);
+    const lineOptions = knownValues(LINES, "territory", b.territory);
     const form = document.getElementById("form");
     form.innerHTML = `
       <h2 style="font-family:var(--display)">${book ? "Editar título" : "Novo título"}</h2>
       <div class="field"><span>Título</span><input id="t" value="${CGCUI.escapeHtml(b.title)}" /></div>
       <div class="field"><span>Autora</span><input id="a" value="${CGCUI.escapeHtml(b.author)}" /></div>
       <div class="field"><span>Ano</span><input id="y" type="number" value="${b.year}" /></div>
-      <div class="field"><span>Gênero</span>
-        <select id="g">${["Poesia","Romance","Ensaio","Contos","Memória","Infantojuvenil","Antologia","Teatro"].map((x) => `<option ${x===b.genre?"selected":""}>${x}</option>`).join("")}</select>
-      </div>
-      <div class="field"><span>Linha editorial</span>
-        <select id="tr">${["Raízes","Travessias","Ancestralidade","Vivências"].map((x) => `<option ${x===b.territory?"selected":""}>${x}</option>`).join("")}</select>
-      </div>
+      ${choiceField("g", "Gênero (vira um filtro na biblioteca)", b.genre, genreOptions)}
+      ${choiceField("tr", "Linha editorial", b.territory, lineOptions)}
       <div class="field"><span>Páginas</span><input id="p" type="number" value="${b.pages}" /></div>
       <div class="field"><span>ISBN</span><input id="i" value="${CGCUI.escapeHtml(b.isbn || "")}" /></div>
       <div class="field"><span>Link do Google Drive</span><input id="d" value="${CGCUI.escapeHtml(b.driveUrl || "")}" placeholder="https://drive.google.com/..." /></div>
@@ -124,15 +162,20 @@
     };
     cover.addEventListener("input", renderPreview);
     renderPreview();
+    const readGenre = wireChoice("g", genreOptions);
+    const readLine = wireChoice("tr", lineOptions);
     const save = form.querySelector("#save");
     save.onclick = async () => {
+      const genre = readGenre();
+      const territory = readLine();
+      if (!genre || !territory) return alert("Digite o novo gênero ou a nova linha editorial (ou escolha um da lista).");
       const ok = await run(save, () => CGC.upsertBook({
         ...b,
         title: document.getElementById("t").value.trim(),
         author: document.getElementById("a").value.trim(),
         year: Number(document.getElementById("y").value),
-        genre: document.getElementById("g").value,
-        territory: document.getElementById("tr").value,
+        genre,
+        territory,
         pages: Number(document.getElementById("p").value),
         isbn: document.getElementById("i").value.trim(),
         driveUrl: document.getElementById("d").value.trim(),

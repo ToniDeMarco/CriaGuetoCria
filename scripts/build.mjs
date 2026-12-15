@@ -400,6 +400,7 @@ function prerender(file, html, { CGC, UI }) {
   }
   if (file === "biblioteca.html") {
     html = fill(html, "shelf", books.map((b, i) => UI.bookCard(b, i)).join(""));
+    html = fill(html, "genres", UI.genreChips(books));
     html = fill(html, "count", `${books.length} título${books.length === 1 ? "" : "s"} no recorte`);
   }
   if (file === "concursos.html") {

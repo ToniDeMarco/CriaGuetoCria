@@ -154,6 +154,27 @@
       </article>`;
   }
 
+  // Gêneros que existem no acervo, do mais frequente ao menos (empate: ordem alfabética).
+  function genresOf(books) {
+    const count = {};
+    books.forEach((b) => {
+      if (b.genre) count[b.genre] = (count[b.genre] || 0) + 1;
+    });
+    return Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b, "pt-BR"));
+  }
+
+  // Botões de filtro da biblioteca: "Todos" e um por gênero com livros. Gênero novo ganha botão sozinho.
+  function genreChips(books, active = "all") {
+    const chip = (value, label) =>
+      `<button class="chip${value === active ? " is-on" : ""}" data-f="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
+    return [chip("all", "Todos"), ...genresOf(books).map((g) => chip(g, g))].join("");
+  }
+
+  // Para comparar e buscar sem diferença de maiúsculas e acentos ("memoria" acha "Memória").
+  function fold(text) {
+    return String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  }
+
   // Card de edital. "full" é a versão da página de concursos (com data de publicação).
   function contestCard(c, full = false) {
     const meta = full
@@ -525,6 +546,9 @@
     coverClass,
     marquee,
     contestCard,
+    genresOf,
+    genreChips,
+    fold,
     postCard,
     postExcerpt,
     postUrl,
