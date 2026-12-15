@@ -166,11 +166,35 @@
       </tr></thead><tbody>${rows}</tbody></table></div>
       <div id="form"></div>
     `;
-    view.querySelector("#new-c").onclick = () => contestForm(null);
-    view.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => contestForm(CGC.contest(b.dataset.edit))));
+    view.querySelector("#new-c").onclick = () => leaveForm() && contestForm(null);
+    view.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => leaveForm() && contestForm(CGC.contest(b.dataset.edit))));
     view.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
       if (confirm("Apagar este edital?") && (await run(b, () => CGC.deleteContest(b.dataset.del)))) contests();
     }));
+  }
+
+  // Datas no formato brasileiro na área da editora; no banco ficam como AAAA-MM-DD.
+  function toDateBr(iso) {
+    const [y, m, d] = String(iso || "").split("-");
+    return y && m && d ? `${d}/${m}/${y}` : "";
+  }
+  // Aceita 15/12/2026, 15-12-2026, 15.12.2026, 15/12/26, 15122026 (e o antigo 2026-12-15).
+  // Devolve "AAAA-MM-DD", "" se vazio, ou null se não for uma data válida.
+  function parseDateBr(text) {
+    const t = String(text || "").trim();
+    if (!t) return "";
+    let g, d, m, y;
+    if ((g = t.match(/^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4}|\d{2})$/))) [, d, m, y] = g;
+    else if ((g = t.match(/^(\d{2})(\d{2})(\d{4})$/))) [, d, m, y] = g;
+    else if ((g = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) [, y, m, d] = g;
+    else return null;
+    d = Number(d);
+    m = Number(m);
+    y = Number(y);
+    if (y < 100) y += 2000;
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null; // 31/02, 15/13...
+    return y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
   }
 
   function contestForm(item) {
@@ -189,16 +213,54 @@
           <option value="encerrado" ${c.status==="encerrado"?"selected":""}>Encerrado</option>
         </select>
       </div>
-      <div class="field"><span>Prazo (AAAA-MM-DD) — vazio se contínuo. Depois do prazo, o edital aparece como encerrado.</span><input id="dl" value="${CGCUI.escapeHtml(c.deadline || "")}" /></div>
+      <div class="field"><span>Prazo (dia/mês/ano, por exemplo 15/12/2026). Deixe vazio se a chamada for contínua.</span>
+        <input id="dl" value="${toDateBr(c.deadline)}" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" style="max-width:220px" /></div>
+      <p class="field-hint" id="dl-info"></p>
       <div class="field"><span>Resumo na vitrine</span><textarea id="ex">${CGCUI.escapeHtml(c.excerpt)}</textarea></div>
-      <div class="field"><span>Regulamento (HTML simples: h2, p, ul, li, strong, em)</span><textarea id="rg" style="min-height:220px">${CGCUI.escapeHtml(c.regulation)}</textarea></div>
-      <button class="btn btn-solid" id="save">Publicar regulamento</button>
+      <div class="field"><span>Regulamento</span></div>
+      ${editorMarkup({ quote: false, placeholder: "Escreva ou cole o regulamento aqui." })}
+      <p class="field-hint">Use <strong>Subtítulo</strong> para cada parte (1. Do objeto, 2. Das inscrições...) e as listas para passos e
+        documentos. Pode colar direto do Word ou do Google Docs; e-mails e links digitados viram links no site.</p>
+      <p class="row-actions"><button class="btn btn-solid" id="save">Publicar regulamento</button><button class="btn btn-ghost light" id="cancel">Cancelar</button></p>
     `;
+    const editor = setupEditor(form, c.regulation);
+    form.addEventListener("input", () => (dirty = true));
+
+    // Prazo: a barra entra sozinha depois do dia e do mês; embaixo, a data por extenso confirma a leitura.
+    const dl = document.getElementById("dl");
+    const info = document.getElementById("dl-info");
+    const showDeadline = () => {
+      const iso = parseDateBr(dl.value);
+      if (iso === "") info.textContent = "Sem prazo: o edital fica como chamada contínua ou pelo status escolhido.";
+      else if (iso === null) info.textContent = dl.value.trim().length >= 8 ? "Data não reconhecida. Use dia/mês/ano, por exemplo 15/12/2026." : "";
+      else {
+        const past = iso < new Date().toISOString().slice(0, 10);
+        info.textContent = "Prazo: " + CGCUI.formatDate(iso) + (past ? ". Essa data já passou: o edital aparece como encerrado." : ".");
+      }
+    };
+    dl.addEventListener("input", (e) => {
+      if (e.inputType && e.inputType.startsWith("insert")) {
+        let v = dl.value.replace(/\/{2,}/g, "/");
+        if (/^\d{2}$/.test(v) || /^\d{1,2}\/\d{2}$/.test(v)) v += "/";
+        dl.value = v;
+      }
+      showDeadline();
+    });
+    dl.addEventListener("blur", () => {
+      const iso = parseDateBr(dl.value);
+      if (iso) dl.value = toDateBr(iso); // 5-1-27 vira 05/01/2027
+    });
+    showDeadline();
+
+    document.getElementById("cancel").onclick = () => {
+      if (leaveForm()) contests();
+    };
     const save = form.querySelector("#save");
     save.onclick = async () => {
-      const deadline = document.getElementById("dl").value.trim();
-      if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) {
-        alert("Prazo no formato AAAA-MM-DD, por exemplo 2026-12-15.");
+      const deadline = parseDateBr(dl.value);
+      if (deadline === null) {
+        alert("Não entendi o prazo. Use dia/mês/ano, por exemplo 15/12/2026, ou deixe vazio.");
+        dl.focus();
         return;
       }
       const ok = await run(save, () => CGC.upsertContest({
@@ -208,9 +270,12 @@
         status: document.getElementById("st").value,
         deadline: deadline || null,
         excerpt: document.getElementById("ex").value.trim(),
-        regulation: document.getElementById("rg").value,
+        regulation: editor.html(),
       }));
-      if (ok) contests();
+      if (ok) {
+        dirty = false;
+        contests();
+      }
     };
     form.scrollIntoView({ behavior: "smooth" });
   }
@@ -271,6 +336,139 @@
         btn.textContent = label;
       }
     }
+  }
+
+  // ------------------------------------------------------------ editor visual (textos e regulamentos)
+
+  function editorMarkup({ images = false, quote = true, placeholder = "" } = {}) {
+    return `
+      <div class="editor-bar" role="toolbar" aria-label="Formatação do texto">
+        <button type="button" data-cmd="p" title="Parágrafo normal">Parágrafo</button>
+        <button type="button" data-cmd="h2" title="Subtítulo (por exemplo: 1. Das inscrições)">Subtítulo</button>
+        <span class="sep"></span>
+        <button type="button" data-cmd="bold" title="Negrito (Ctrl+B)"><b>N</b></button>
+        <button type="button" data-cmd="italic" title="Itálico (Ctrl+I)"><i>I</i></button>
+        ${quote ? `<button type="button" data-cmd="blockquote" title="Citação em destaque">Citação</button>` : ""}
+        <button type="button" data-cmd="ul" title="Lista com marcadores">• Lista</button>
+        <button type="button" data-cmd="ol" title="Lista numerada">1. Lista</button>
+        <button type="button" data-cmd="link" title="Transformar a seleção em link">Link</button>
+        <span class="sep"></span>
+        ${images ? `<button type="button" data-cmd="image" title="Inserir imagem onde está o cursor">Imagem</button>` : ""}
+        <button type="button" data-cmd="undo" title="Desfazer (Ctrl+Z)">Desfazer</button>
+        <button type="button" data-cmd="clear" title="Tirar negrito, itálico e link do trecho selecionado">Limpar formatação</button>
+      </div>
+      <div class="editor post-body" id="ed" contenteditable="true" spellcheck="true" lang="pt-BR"
+        data-placeholder="${esc(placeholder)}"></div>
+      ${images ? `<input type="file" id="img-file" accept="image/*" hidden />` : ""}`;
+  }
+
+  // Liga a barra ao editor. initial: HTML salvo ou texto comum (regulamentos antigos), que vira parágrafos e listas.
+  // Devolve html(): o conteúdo limpo, pronto para salvar.
+  function setupEditor(form, initial, { images = false } = {}) {
+    const ed = form.querySelector("#ed");
+    const bar = form.querySelector(".editor-bar");
+    const fileInput = form.querySelector("#img-file");
+    const imageBtn = bar.querySelector('[data-cmd="image"]');
+    ed.innerHTML = CGCUI.richText(initial);
+    try {
+      document.execCommand("defaultParagraphSeparator", false, "p"); // Enter cria <p>, não <div>
+    } catch (e) {}
+
+    // Guarda onde está o cursor, porque clicar na barra ou abrir a janela de arquivo tira o foco do texto.
+    let range = null;
+    const saveRange = () => {
+      const sel = getSelection();
+      if (sel.rangeCount && ed.contains(sel.anchorNode)) range = sel.getRangeAt(0).cloneRange();
+    };
+    const restoreRange = () => {
+      ed.focus();
+      if (!range) return;
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    };
+    ["keyup", "mouseup", "input"].forEach((ev) => ed.addEventListener(ev, saveRange));
+    const insertImage = async (file) => {
+      const url = await uploadImage(file, imageBtn);
+      if (!url) return;
+      const caption = (prompt("Legenda ou crédito da imagem (opcional):", "") || "").trim();
+      restoreRange();
+      document.execCommand("insertHTML", false,
+        `<figure><img src="${esc(url)}" alt="${esc(caption)}" />${caption ? `<figcaption>${esc(caption)}</figcaption>` : ""}</figure><p><br></p>`);
+      saveRange();
+      dirty = true;
+    };
+
+    bar.addEventListener("mousedown", (e) => {
+      if (e.target.closest("button")) e.preventDefault(); // não tira a seleção do texto
+    });
+    bar.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-cmd]");
+      if (!b) return;
+      const cmd = b.dataset.cmd;
+      if (cmd === "image") {
+        saveRange();
+        fileInput.click();
+        return;
+      }
+      restoreRange();
+      if (cmd === "p" || cmd === "h2" || cmd === "blockquote") document.execCommand("formatBlock", false, "<" + cmd + ">");
+      else if (cmd === "bold" || cmd === "italic" || cmd === "undo") document.execCommand(cmd);
+      else if (cmd === "ul") document.execCommand("insertUnorderedList");
+      else if (cmd === "ol") document.execCommand("insertOrderedList");
+      else if (cmd === "clear") {
+        document.execCommand("removeFormat");
+        document.execCommand("unlink");
+      } else if (cmd === "link") {
+        let url = (prompt("Endereço do link (site ou e-mail):", "https://") || "").trim();
+        if (!url || url === "https://") return;
+        if (!/^(https?:\/\/|mailto:)/i.test(url)) url = (url.includes("@") && !url.includes("/") ? "mailto:" : "https://") + url;
+        restoreRange();
+        if (getSelection().isCollapsed) document.execCommand("insertHTML", false, `<a href="${esc(url)}">${esc(url.replace(/^mailto:/, ""))}</a>`);
+        else document.execCommand("createLink", false, url);
+      }
+      saveRange();
+      dirty = true;
+    });
+    if (fileInput) {
+      fileInput.onchange = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = "";
+        if (file) await insertImage(file);
+      };
+    }
+
+    // Colar: só a formatação básica entra (ver CGCUI.cleanHtml). Texto sem formatação vira parágrafos e listas.
+    ed.addEventListener("paste", (e) => {
+      const cd = e.clipboardData;
+      if (!cd) return;
+      e.preventDefault();
+      const file = [...cd.files].find((f) => f.type.startsWith("image/"));
+      if (file && !cd.getData("text/html")) {
+        if (images) {
+          saveRange();
+          insertImage(file);
+        }
+        return;
+      }
+      let html = CGCUI.cleanHtml(cd.getData("text/html")) || CGCUI.textToHtml(cd.getData("text/plain"));
+      // Um trecho curto (um parágrafo só) entra no meio da frase, sem quebrar o parágrafo.
+      if (/^<p>(?:(?!<\/?p>)[\s\S])*<\/p>$/.test(html)) html = html.slice(3, -4);
+      if (html) document.execCommand("insertHTML", false, html);
+      dirty = true;
+    });
+    // Arrastar uma foto para dentro do texto: envia e insere onde ela foi solta.
+    ed.addEventListener("drop", (e) => {
+      const file = [...(e.dataTransfer ? e.dataTransfer.files : [])].find((f) => f.type.startsWith("image/"));
+      if (!file) return;
+      e.preventDefault();
+      if (!images) return;
+      const at = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+      if (at) range = at;
+      insertImage(file);
+    });
+
+    return { el: ed, html: () => CGCUI.cleanHtml(ed.innerHTML) };
   }
 
   function postsView() {
@@ -338,22 +536,7 @@
       <div class="cover-preview" id="cv-prev"></div>
       <div class="field"><span>Legenda ou crédito da capa (opcional)</span><input id="cc" value="${esc(p.coverCaption || "")}" /></div>
       <div class="field"><span>Texto</span></div>
-      <div class="editor-bar" role="toolbar" aria-label="Formatação do texto">
-        <button type="button" data-cmd="p" title="Parágrafo normal">Parágrafo</button>
-        <button type="button" data-cmd="h2" title="Subtítulo dentro do texto">Subtítulo</button>
-        <span class="sep"></span>
-        <button type="button" data-cmd="bold" title="Negrito (Ctrl+B)"><b>N</b></button>
-        <button type="button" data-cmd="italic" title="Itálico (Ctrl+I)"><i>I</i></button>
-        <button type="button" data-cmd="blockquote" title="Citação em destaque">Citação</button>
-        <button type="button" data-cmd="ul" title="Lista com marcadores">Lista</button>
-        <button type="button" data-cmd="link" title="Transformar a seleção em link">Link</button>
-        <span class="sep"></span>
-        <button type="button" data-cmd="image" title="Inserir imagem onde está o cursor">Imagem</button>
-        <button type="button" data-cmd="clear" title="Tirar negrito, itálico e link do trecho selecionado">Limpar formatação</button>
-      </div>
-      <div class="editor post-body" id="ed" contenteditable="true" spellcheck="true" lang="pt-BR"
-        data-placeholder="Escreva aqui ou cole o texto do Word ou do Google Docs."></div>
-      <input type="file" id="img-file" accept="image/*" hidden />
+      ${editorMarkup({ images: true, placeholder: "Escreva aqui ou cole o texto do Word ou do Google Docs." })}
       <p class="field-hint">Pode colar direto do Word ou do Google Docs: parágrafos, negrito, itálico e subtítulos vêm junto; fontes, cores e
         tamanhos ficam de fora para o texto seguir o visual do site. Imagens coladas do Word não vêm: use o botão Imagem
         (ou arraste a foto para dentro do texto).</p>
@@ -369,11 +552,7 @@
       <p class="row-actions"><button class="btn btn-solid" id="save">Salvar</button><button class="btn btn-ghost light" id="cancel">Cancelar</button></p>
     `;
     const $ = (sel) => form.querySelector(sel);
-    const ed = $("#ed");
-    ed.innerHTML = CGCUI.cleanHtml(p.body);
-    try {
-      document.execCommand("defaultParagraphSeparator", false, "p"); // Enter cria <p>, não <div>
-    } catch (e) {}
+    const editor = setupEditor(form, p.body, { images: true });
     form.addEventListener("input", () => (dirty = true));
 
     // Capa: envio do computador ou link colado, com prévia.
@@ -397,103 +576,6 @@
       renderCover();
     };
 
-    // Editor: guarda onde está o cursor, porque clicar na barra ou abrir a janela de arquivo tira o foco do texto.
-    let range = null;
-    const saveRange = () => {
-      const sel = getSelection();
-      if (sel.rangeCount && ed.contains(sel.anchorNode)) range = sel.getRangeAt(0).cloneRange();
-    };
-    const restoreRange = () => {
-      ed.focus();
-      if (!range) return;
-      const sel = getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-    };
-    ["keyup", "mouseup", "input"].forEach((ev) => ed.addEventListener(ev, saveRange));
-    const insert = (html) => {
-      restoreRange();
-      document.execCommand("insertHTML", false, html);
-      saveRange();
-      dirty = true;
-    };
-    const insertImage = async (file, btn) => {
-      const url = await uploadImage(file, btn);
-      if (!url) return;
-      const caption = (prompt("Legenda ou crédito da imagem (opcional):", "") || "").trim();
-      insert(`<figure><img src="${esc(url)}" alt="${esc(caption)}" />${caption ? `<figcaption>${esc(caption)}</figcaption>` : ""}</figure><p><br></p>`);
-    };
-
-    const bar = form.querySelector(".editor-bar");
-    bar.addEventListener("mousedown", (e) => {
-      if (e.target.closest("button")) e.preventDefault(); // não tira a seleção do texto
-    });
-    bar.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-cmd]");
-      if (!b) return;
-      const cmd = b.dataset.cmd;
-      if (cmd === "image") {
-        saveRange();
-        $("#img-file").click();
-        return;
-      }
-      restoreRange();
-      if (cmd === "p" || cmd === "h2" || cmd === "blockquote") document.execCommand("formatBlock", false, "<" + cmd + ">");
-      else if (cmd === "bold" || cmd === "italic") document.execCommand(cmd);
-      else if (cmd === "ul") document.execCommand("insertUnorderedList");
-      else if (cmd === "clear") {
-        document.execCommand("removeFormat");
-        document.execCommand("unlink");
-      } else if (cmd === "link") {
-        let url = (prompt("Endereço do link:", "https://") || "").trim();
-        if (!url || url === "https://") return;
-        if (!/^(https?:\/\/|mailto:)/i.test(url)) url = (url.includes("@") && !url.includes("/") ? "mailto:" : "https://") + url;
-        restoreRange();
-        const sel = getSelection();
-        if (sel.isCollapsed) document.execCommand("insertHTML", false, `<a href="${esc(url)}">${esc(url)}</a>`);
-        else document.execCommand("createLink", false, url);
-      }
-      saveRange();
-      dirty = true;
-    });
-    $("#img-file").onchange = async (e) => {
-      const file = e.target.files[0];
-      e.target.value = "";
-      if (file) await insertImage(file, bar.querySelector('[data-cmd="image"]'));
-    };
-
-    // Colar: só a formatação básica entra (ver CGCUI.cleanHtml).
-    ed.addEventListener("paste", (e) => {
-      const cd = e.clipboardData;
-      if (!cd) return;
-      const file = [...cd.files].find((f) => f.type.startsWith("image/"));
-      if (file && !cd.getData("text/html")) {
-        e.preventDefault();
-        saveRange();
-        insertImage(file, bar.querySelector('[data-cmd="image"]'));
-        return;
-      }
-      e.preventDefault();
-      let html = CGCUI.cleanHtml(cd.getData("text/html"));
-      if (!html) {
-        html = cd.getData("text/plain").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
-          .map((l) => "<p>" + esc(l) + "</p>").join("");
-      }
-      // Um trecho curto (um parágrafo só) entra no meio da frase, sem quebrar o parágrafo.
-      if (/^<p>(?:(?!<\/?p>)[\s\S])*<\/p>$/.test(html)) html = html.slice(3, -4);
-      if (html) document.execCommand("insertHTML", false, html);
-      dirty = true;
-    });
-    // Arrastar uma foto para dentro do texto: envia e insere onde ela foi solta.
-    ed.addEventListener("drop", (e) => {
-      const file = [...(e.dataTransfer ? e.dataTransfer.files : [])].find((f) => f.type.startsWith("image/"));
-      if (!file) return;
-      e.preventDefault();
-      const at = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
-      if (at) range = at;
-      insertImage(file, bar.querySelector('[data-cmd="image"]'));
-    });
-
     $("#cancel").onclick = () => {
       if (leaveForm()) postsView();
     };
@@ -501,7 +583,7 @@
     save.onclick = async () => {
       const title = $("#t").value.trim();
       if (!title) return alert("Dê um título ao texto.");
-      const body = CGCUI.cleanHtml(ed.innerHTML);
+      const body = editor.html();
       const published = $("#pub").value === "1";
       if (published && !body.replace(/<(?!img)[^>]*>/g, "").trim()) return alert("O texto está vazio. Para guardar só o começo, salve como rascunho.");
       const sourceUrl = $("#srcu").value.trim();

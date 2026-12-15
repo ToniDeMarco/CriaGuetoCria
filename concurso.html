@@ -61,7 +61,7 @@
         document.getElementById("kicker").textContent = CGCUI.statusLabel(CGC.statusOf(c)) + " · " + c.category;
         document.getElementById("title").textContent = c.title;
         document.getElementById("excerpt").textContent = c.excerpt;
-        document.getElementById("body").innerHTML = c.regulation;
+        document.getElementById("body").innerHTML = CGCUI.richText(c.regulation);
         document.getElementById("wa").href = CGCUI.mailLink(s.email, "Dúvida sobre o concurso: " + c.title);
       }
     });

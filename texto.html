@@ -82,7 +82,7 @@
         cover.innerHTML = `<img src="${CGCUI.escapeHtml(CGC.coverImage(p.coverUrl, 1600))}" alt="${CGCUI.escapeHtml(p.coverCaption || "")}" decoding="async" referrerpolicy="no-referrer" />` +
           (p.coverCaption ? `<figcaption>${CGCUI.escapeHtml(p.coverCaption)}</figcaption>` : "");
       }
-      $("body").innerHTML = CGCUI.cleanHtml(p.body);
+      $("body").innerHTML = CGCUI.richText(p.body);
       $("source").innerHTML = CGCUI.postSource(p);
 
       // Compartilhar: menu do celular quando existir; no computador, copia o link.

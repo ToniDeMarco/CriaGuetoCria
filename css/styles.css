@@ -1268,6 +1268,7 @@ h2.display em { font-style: italic; color: var(--red); }
 .regulation > :last-child { margin-bottom: 0; }
 .regulation h2 { font-family: var(--display); font-size: 26px; }
 .regulation p, .regulation li { font-family: var(--serif); font-size: 18px; color: var(--ink-soft); }
+.regulation a { color: var(--red); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 
 /* Textos (textos.html e texto.html). O display dos botões e filtros venceria o atributo hidden. */
 .btn[hidden], .filters[hidden] { display: none; }

@@ -396,6 +396,45 @@
     return out.innerHTML;
   }
 
+  // E-mails e endereços da web viram links (em texto já escapado).
+  function linkify(s) {
+    return s
+      .replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)
+      .replace(/(^|[\s(>])([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g, (m, pre, mail) => `${pre}<a href="mailto:${mail}">${mail}</a>`);
+  }
+
+  // Texto comum (digitado sem formatação) em parágrafos e listas: cada linha vira um parágrafo e as linhas
+  // que começam com ">", "-", "•", "*" ou "–" viram itens de lista. E-mails e links ficam clicáveis.
+  function textToHtml(text) {
+    let out = "";
+    let inList = false;
+    const close = () => {
+      if (inList) out += "</ul>";
+      inList = false;
+    };
+    String(text || "").replace(/\r\n?/g, "\n").split("\n").forEach((raw) => {
+      const line = raw.trim();
+      if (!line) return close();
+      const item = line.match(/^[>\-•*–—]\s*(.+)$/);
+      if (item) {
+        if (!inList) out += "<ul>";
+        inList = true;
+        out += `<li>${linkify(escapeHtml(item[1]))}</li>`;
+      } else {
+        close();
+        out += `<p>${linkify(escapeHtml(line))}</p>`;
+      }
+    });
+    close();
+    return out;
+  }
+
+  // Conteúdo de texto ou regulamento pronto para a página: HTML do editor (limpo) ou texto comum (convertido).
+  function richText(content) {
+    const s = String(content || "");
+    return /<\/?(p|h[1-6]|ul|ol|li|br|strong|em|b|i|a|blockquote|div|figure)\b/i.test(s) ? cleanHtml(s) : textToHtml(s);
+  }
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -491,6 +530,8 @@
     postUrl,
     postSource,
     cleanHtml,
+    textToHtml,
+    richText,
     contactCards,
     headerHTML,
     footerHTML,
