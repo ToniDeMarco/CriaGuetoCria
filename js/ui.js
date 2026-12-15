@@ -25,6 +25,7 @@
           <a href="index.html" class="${page === "home" ? "is-active" : ""}">Início</a>
           <a href="biblioteca.html" class="${page === "biblioteca" ? "is-active" : ""}">Biblioteca</a>
           <a href="concursos.html" class="${page === "concursos" ? "is-active" : ""}">Concursos</a>
+          <a href="textos.html" class="${page === "textos" ? "is-active" : ""}">Textos</a>
           <a href="sobre.html" class="${page === "sobre" ? "is-active" : ""}">A editora</a>
           <a href="contato.html" class="${page === "contato" ? "is-active" : ""}">Contato</a>
         </nav>
@@ -44,6 +45,7 @@
             <p class="footer-k">Casa</p>
             <a href="biblioteca.html">Biblioteca digital</a>
             <a href="concursos.html">Regulamentos</a>
+            <a href="textos.html">Textos e opinião</a>
             <a href="sobre.html">Manifesto</a>
             <a href="admin.html">Área da editora</a>
           </div>
@@ -203,6 +205,197 @@
         </a>`;
   }
 
+  // ------------------------------------------------------------ textos
+
+  function postUrl(p) {
+    return "texto.html?id=" + encodeURIComponent(p.id);
+  }
+
+  // Resumo do texto: o escrito pela redação ou, se ficou vazio, o começo do próprio texto.
+  // Só com regex (sem DOM), para funcionar também no build.
+  function postExcerpt(p, max = 220) {
+    if (p.excerpt) return p.excerpt;
+    const text = String(p.body || "")
+      .replace(/<figcaption[\s\S]*?<\/figcaption>/gi, " ")
+      .replace(/<\/(p|h2|h3|li|blockquote)>/gi, " ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&")
+      .replace(/\s+/g, " ")
+      .trim();
+    return text.length <= max ? text : text.slice(0, max).replace(/\s+\S*$/, "") + "…";
+  }
+
+  // Card da lista de textos. O título é o link; o card inteiro fica clicável pelo CSS (.post-card h3 a::after).
+  function postCard(p) {
+    const excerpt = postExcerpt(p);
+    const meta = [p.author, p.publishedAt ? formatDate(p.publishedAt) : ""].filter(Boolean).map(escapeHtml).join(" · ");
+    const img = p.coverUrl
+      ? `<div class="post-card-img"><img src="${escapeHtml(CGC.coverImage(p.coverUrl, 900))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" /></div>`
+      : "";
+    return `
+        <article class="post-card" data-kind="${escapeHtml(p.kind)}">
+          ${img}
+          <div class="post-card-body">
+            <span class="pill">${escapeHtml(p.kind)}</span>
+            <h3><a href="${postUrl(p)}">${escapeHtml(p.title)}</a></h3>
+            ${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ""}
+            <p class="meta">${meta}</p>
+          </div>
+        </article>`;
+  }
+
+  // Quadro "Publicado originalmente em", no fim do texto.
+  function postSource(p) {
+    if (!p.source && !p.sourceUrl) return "";
+    const link = /^https?:\/\//i.test(p.sourceUrl || "")
+      ? `<p><a href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener">Ver a publicação original</a></p>`
+      : "";
+    return `
+        <aside class="post-source">
+          <p class="post-source-label">Publicado originalmente em</p>
+          ${p.source ? `<p>${escapeHtml(p.source)}</p>` : ""}
+          ${link}
+        </aside>`;
+  }
+
+  // Limpa o HTML dos textos: fica só o que o editor oferece (parágrafo, subtítulo, negrito, itálico,
+  // citação, lista, link, imagem com legenda). Serve para colar do Word/Google Docs sem trazer fontes,
+  // cores e tamanhos, e para nunca deixar script entrar na página. Só roda no navegador (usa DOMParser).
+  const DROP_TAGS = new Set(["SCRIPT", "STYLE", "META", "LINK", "TITLE", "HEAD", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "NOSCRIPT", "TEMPLATE", "BUTTON", "INPUT", "SELECT", "TEXTAREA", "VIDEO", "AUDIO", "CANVAS"]);
+  const TOP_BLOCKS = new Set(["P", "H2", "H3", "BLOCKQUOTE", "UL", "OL", "FIGURE", "HR"]);
+
+  function safeHref(href) {
+    href = String(href || "").trim();
+    if (/^(https?:\/\/|mailto:)/i.test(href)) return href;
+    if (/^[\w./?=&%#-]+$/.test(href) && !href.includes(":")) return href; // link para outra página do site
+    return "";
+  }
+
+  function cleanNode(n, doc) {
+    if (n.nodeType === 3) return doc.createTextNode(n.nodeValue);
+    if (n.nodeType !== 1) return null; // comentários (o Word manda vários)
+    const tag = n.tagName.toUpperCase();
+    if (DROP_TAGS.has(tag)) return null;
+    const style = (n.getAttribute("style") || "").toLowerCase().replace(/\s+/g, "");
+    const kids = () => {
+      const frag = doc.createDocumentFragment();
+      n.childNodes.forEach((c) => {
+        const out = cleanNode(c, doc);
+        if (out) frag.appendChild(out);
+      });
+      return frag;
+    };
+    const make = (name, attrs = {}, inner = kids()) => {
+      const el = doc.createElement(name);
+      Object.keys(attrs).forEach((k) => attrs[k] && el.setAttribute(k, attrs[k]));
+      el.appendChild(inner);
+      return el;
+    };
+    const bold = /font-weight:(bold|[6-9]00)/.test(style);
+    const notBold = /font-weight:(normal|[1-5]00)/.test(style);
+    const italic = /font-style:italic/.test(style);
+    switch (tag) {
+      case "P":
+        return make("p");
+      case "DIV":
+        return n.querySelector("p,div,h1,h2,h3,h4,h5,h6,ul,ol,blockquote,figure,table") ? kids() : make("p");
+      case "H1":
+      case "H2":
+        return make("h2");
+      case "H3":
+      case "H4":
+      case "H5":
+      case "H6":
+        return make("h3");
+      case "BLOCKQUOTE":
+      case "UL":
+      case "OL":
+      case "LI":
+      case "FIGURE":
+      case "FIGCAPTION":
+        return make(tag.toLowerCase());
+      case "B":
+      case "STRONG": // o Google Docs embrulha tudo num <b style="font-weight:normal">
+        return notBold ? kids() : make("strong");
+      case "I":
+      case "EM":
+      case "CITE":
+        return /font-style:normal/.test(style) ? kids() : make("em");
+      case "A": {
+        const href = safeHref(n.getAttribute("href"));
+        if (!href) return kids();
+        const external = /^https?:/i.test(href);
+        return make("a", { href, target: external ? "_blank" : "", rel: external ? "noopener" : "" });
+      }
+      case "IMG": {
+        const src = String(n.getAttribute("src") || "").trim();
+        // https ou imagem do próprio site. Imagens coladas do Word vêm como arquivo local (file:) e não servem.
+        if (!/^https:\/\//i.test(src) && !/^[\w./-]+\.(webp|jpe?g|png|gif|avif)$/i.test(src)) return null;
+        const img = doc.createElement("img");
+        img.setAttribute("src", src);
+        img.setAttribute("alt", n.getAttribute("alt") || "");
+        img.setAttribute("loading", "lazy");
+        return img;
+      }
+      case "BR":
+        return doc.createElement("br");
+      case "HR":
+        return doc.createElement("hr");
+      default: {
+        // span/font do Word e do Google Docs: o itálico e o negrito vêm no style.
+        let inner = kids();
+        if (italic) inner = make("em", {}, inner);
+        if (bold) inner = make("strong", {}, inner);
+        return inner;
+      }
+    }
+  }
+
+  function cleanHtml(html) {
+    if (typeof DOMParser === "undefined") return String(html || "");
+    const doc = new DOMParser().parseFromString("<!DOCTYPE html><html><body>" + String(html || "") + "</body></html>", "text/html");
+    const root = doc.createElement("div");
+    doc.body.childNodes.forEach((c) => {
+      const out = cleanNode(c, doc);
+      if (out) root.appendChild(out);
+    });
+    // Texto solto no primeiro nível vira parágrafo.
+    const out = doc.createElement("div");
+    let para = null;
+    let list = null;
+    [...root.childNodes].forEach((n) => {
+      if (n.nodeName === "LI") {
+        // item de lista solto: junta os seguidos numa lista
+        para = null;
+        if (!list) list = out.appendChild(doc.createElement("ul"));
+        list.appendChild(n);
+        return;
+      }
+      if (n.nodeType === 1 || n.nodeValue.trim()) list = null;
+      if (n.nodeType === 1 && TOP_BLOCKS.has(n.tagName)) {
+        para = null;
+        out.appendChild(n);
+        return;
+      }
+      if (!para && ((n.nodeType === 3 && !n.nodeValue.trim()) || n.nodeName === "BR")) return;
+      if (!para) {
+        para = doc.createElement("p");
+        out.appendChild(para);
+      }
+      para.appendChild(n);
+    });
+    // Parágrafos vazios (o Word deixa muitos) saem.
+    out.querySelectorAll("p, h2, h3, li, blockquote, figcaption, strong, em").forEach((el) => {
+      if (!el.textContent.replace(/ /g, " ").trim() && !el.querySelector("img")) el.remove();
+    });
+    return out.innerHTML;
+  }
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -293,6 +486,11 @@
     coverClass,
     marquee,
     contestCard,
+    postCard,
+    postExcerpt,
+    postUrl,
+    postSource,
+    cleanHtml,
     contactCards,
     headerHTML,
     footerHTML,

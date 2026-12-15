@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="only light" />
+  <title>Textos, ensaios e opinião — Cria Gueto Cria</title>
+  <meta name="description" content="Textos de opinião, ensaios, crônicas e notícias da Cria Gueto Cria sobre literatura negra, autoria de mulheres negras e o mercado do livro." />
+  <meta name="theme-color" content="#9b1a1c" />
+  <link rel="preconnect" href="https://bgwjnjauvtwvcwzzmemj.supabase.co" crossorigin />
+  <link rel="preload" href="assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" type="image/webp" href="assets/img/padrao-textil-420.webp" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
+  <meta property="og:site_name" content="Cria Gueto Cria" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Textos, ensaios e opinião — Cria Gueto Cria" />
+  <meta property="og:description" content="Textos de opinião, ensaios, crônicas e notícias da Cria Gueto Cria sobre literatura negra, autoria de mulheres negras e o mercado do livro." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- O build (npm run build) acrescenta aqui: canonical, og:url, og:image e dados estruturados (JSON-LD). -->
+</head>
+<body>
+  <script src="js/preloader.js"></script>
+  <div class="page-wrap">
+    <div id="site-chrome"></div>
+    <header class="page-hero">
+      <p class="kicker" style="max-width:1180px;margin:0 auto 8px">Ensaios · opinião · notícias</p>
+      <h1>Textos</h1>
+      <p>O que a casa pensa e escreve sobre literatura, autoria negra e o mundo do livro.</p>
+    </header>
+    <section class="section">
+      <div class="filters" id="kinds" hidden></div>
+      <div class="post-grid" id="list"></div>
+    </section>
+    <!-- /critico -->
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/seed.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/analytics.js"></script>
+  <script>
+    CGC.ready().then(() => {
+      CGCUI.mountChrome("textos");
+      const posts = CGC.posts();
+      const list = document.getElementById("list");
+      const kinds = document.getElementById("kinds");
+      const render = (kind) => {
+        const shown = kind ? posts.filter((p) => p.kind === kind) : posts;
+        list.innerHTML = shown.map(CGCUI.postCard).join("") || '<p class="post-empty">Nenhum texto publicado ainda.</p>';
+      };
+      // Filtro por tipo (Opinião, Ensaio...) só quando houver mais de um tipo publicado.
+      const types = [...new Set(posts.map((p) => p.kind).filter(Boolean))];
+      if (types.length > 1) {
+        kinds.hidden = false;
+        kinds.innerHTML = ["", ...types]
+          .map((k) => `<button type="button" class="chip${k ? "" : " is-on"}" data-kind="${CGCUI.escapeHtml(k)}">${CGCUI.escapeHtml(k || "Todos")}</button>`)
+          .join("");
+        kinds.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-kind]");
+          if (!b) return;
+          kinds.querySelectorAll(".chip").forEach((c) => c.classList.toggle("is-on", c === b));
+          render(b.dataset.kind);
+        });
+      }
+      render("");
+    });
+  </script>
+</body>
+</html>

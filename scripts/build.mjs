@@ -16,7 +16,7 @@ import { join, relative, sep } from "node:path";
 import vm from "node:vm";
 
 const OUT = "dist";
-const PAGES = ["index.html", "biblioteca.html", "concursos.html", "concurso.html", "sobre.html", "contato.html"];
+const PAGES = ["index.html", "biblioteca.html", "concursos.html", "concurso.html", "textos.html", "texto.html", "sobre.html", "contato.html"];
 // Fora do site publicado: fontes de trabalho, originais em alta e arquivos de configuração.
 const SKIP = new Set([
   "node_modules", "dist", ".git", ".gitignore", ".claude", "scripts", "supabase", "assets/originais",
@@ -216,6 +216,8 @@ const PAGE_TYPE = {
   "biblioteca.html": "CollectionPage",
   "concursos.html": "CollectionPage",
   "concurso.html": "WebPage",
+  "textos.html": "CollectionPage",
+  "texto.html": "WebPage",
   "sobre.html": "AboutPage",
   "contato.html": "ContactPage",
 };
@@ -223,6 +225,8 @@ const PAGE_NAME = {
   "biblioteca.html": "Biblioteca",
   "concursos.html": "Concursos",
   "concurso.html": "Regulamento",
+  "textos.html": "Textos",
+  "texto.html": "Texto",
   "sobre.html": "A editora",
   "contato.html": "Contato",
 };
@@ -327,6 +331,30 @@ function jsonLd(file, html, { CGC, UI }) {
       })),
     };
   }
+  if (file === "textos.html") {
+    page.mainEntity = {
+      "@type": "ItemList",
+      numberOfItems: CGC.posts().length,
+      itemListElement: CGC.posts().map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        item: {
+          "@type": "Article",
+          headline: p.title,
+          url: abs(UI.postUrl(p)),
+          author: p.author ? { "@type": "Person", name: p.author } : { "@id": org["@id"] },
+          datePublished: p.publishedAt || undefined,
+          genre: p.kind,
+          description: UI.postExcerpt(p) || undefined,
+          image: p.coverUrl ? CGC.coverImage(p.coverUrl, 1200) : undefined,
+          inLanguage: "pt-BR",
+          publisher: { "@id": org["@id"] },
+          // Texto republicado: aponta para a publicação original (coletânea, revista...).
+          isBasedOn: p.source || p.sourceUrl ? { "@type": "CreativeWork", name: p.source || undefined, url: p.sourceUrl || undefined } : undefined,
+        },
+      })),
+    };
+  }
   const graph = { "@context": "https://schema.org", "@graph": [org, site, page] };
   return JSON.stringify(graph).replace(/</g, "\\u003c");
 }
@@ -378,6 +406,9 @@ function prerender(file, html, { CGC, UI }) {
     const list = contests.slice().sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""));
     html = fill(html, "list", list.map((c) => UI.contestCard(c, true)).join("") || "<p>Nenhum edital publicado ainda.</p>");
   }
+  if (file === "textos.html") {
+    html = fill(html, "list", CGC.posts().map((p) => UI.postCard(p)).join("") || '<p class="post-empty">Nenhum texto publicado ainda.</p>');
+  }
   if (file === "contato.html") html = fill(html, "cards", UI.contactCards(s));
   return html;
 }
@@ -386,8 +417,9 @@ function prerender(file, html, { CGC, UI }) {
 
 function sitemap({ CGC }) {
   const today = new Date().toISOString().slice(0, 10);
-  const urls = ["", "biblioteca.html", "concursos.html", "sobre.html", "contato.html"].map((p) => abs(p));
+  const urls = ["", "biblioteca.html", "concursos.html", "textos.html", "sobre.html", "contato.html"].map((p) => abs(p));
   CGC.contests().forEach((c) => urls.push(abs("concurso.html?id=" + encodeURIComponent(c.id))));
+  CGC.posts().forEach((p) => urls.push(abs("texto.html?id=" + encodeURIComponent(p.id))));
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map((u) => `  <url><loc>${u.replace(/&/g, "&amp;")}</loc><lastmod>${today}</lastmod></url>`).join("\n") +
@@ -428,6 +460,7 @@ function llms({ CGC, UI }) {
     `- [Início](${link("")}): apresentação da editora, destaques do catálogo e editais abertos.`,
     `- [Biblioteca digital](${link("biblioteca.html")}): acervo com ${books.length} títulos, busca por título, autora ou ISBN.`,
     `- [Concursos literários](${link("concursos.html")}): editais e regulamentos oficiais.`,
+    `- [Textos](${link("textos.html")}): textos de opinião, ensaios, crônicas e notícias da editora.`,
     `- [A editora](${link("sobre.html")}): manifesto e linhas editoriais.`,
     `- [Contato](${link("contato.html")}): e-mail, canal no WhatsApp, Instagram, Facebook e YouTube.`,
     "",
@@ -446,6 +479,19 @@ function llms({ CGC, UI }) {
         `${c.category}, prazo ${UI.formatDate(c.deadline)}. ${c.excerpt}`
     ),
     "",
+    ...(CGC.posts().length
+      ? [
+          "## Textos",
+          "",
+          ...CGC.posts().map(
+            (p) =>
+              `- [${p.title}](${link(UI.postUrl(p))}): ${p.kind}${p.author ? ", de " + p.author : ""}` +
+              `${p.publishedAt ? ", " + UI.formatDate(p.publishedAt) : ""}. ${UI.postExcerpt(p)}` +
+              (p.source ? ` Publicado originalmente em: ${p.source}` : "")
+          ),
+          "",
+        ]
+      : []),
     `## Catálogo (${books.length} títulos)`,
     "",
     ...books.map(
@@ -516,4 +562,4 @@ await writeFile(join(OUT, "robots.txt"), robots());
 await writeFile(join(OUT, "llms.txt"), llms(site));
 if (SITE) await writeFile(join(OUT, "sitemap.xml"), sitemap(site));
 
-console.log(`✓ dist/ pronto em ${((Date.now() - started) / 1000).toFixed(1)}s (${site.CGC.books().length} livros, ${site.CGC.contests().length} editais, fonte: ${site.CGC.source})`);
+console.log(`✓ dist/ pronto em ${((Date.now() - started) / 1000).toFixed(1)}s (${site.CGC.books().length} livros, ${site.CGC.contests().length} editais, ${site.CGC.posts().length} textos, fonte: ${site.CGC.source})`);

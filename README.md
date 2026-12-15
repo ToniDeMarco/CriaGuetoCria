@@ -23,10 +23,31 @@ O build (`scripts/build.mjs`):
 O conteúdo escrito no HTML é o do momento do build. Para refazer o build sozinho a cada livro ou edital salvo:
 
 1. Netlify: *Site configuration > Build & deploy > Build hooks > Add build hook*. Copie a URL.
-2. Supabase: *Database > Webhooks > Create a new hook*, nas tabelas `books`, `contests` e `settings`,
+2. Supabase: *Database > Webhooks > Create a new hook*, nas tabelas `books`, `contests`, `posts` e `settings`,
    eventos insert/update/delete, método POST, colando a URL do passo 1.
 
 (Na Vercel: *Settings > Git > Deploy Hooks*.) Quem visita o site sempre vê os dados ao vivo, com ou sem isso.
+
+## Textos (opinião, ensaios, crônicas, notícias)
+
+A aba **Textos** (`textos.html`, e cada texto em `texto.html?id=...`) é alimentada pela área da editora,
+em *Textos*. Cada texto tem título, tipo, autoria, data, resumo, imagem de capa, o texto em si (com subtítulos,
+citações, links e fotos no meio) e, se for republicação, o quadro **"Publicado originalmente em"** com a
+referência completa e o link da publicação original. Dá para salvar como **rascunho**, que só a redação vê.
+
+**Primeira vez (uma vez só):** rode de novo o `supabase/schema.sql` inteiro no Supabase
+(*SQL Editor > New query > cole tudo > Run*; não apaga nada). Ele cria a tabela `posts` e a pasta pública de
+imagens `textos` no Storage. Enquanto isso não for feito, o resto do site funciona normalmente e a aba Textos
+fica vazia.
+
+- **Colar do Word ou do Google Docs:** parágrafos, negrito, itálico, subtítulos, listas e links vêm junto;
+  fontes, cores e tamanhos são descartados (`CGCUI.cleanHtml`, em `js/ui.js`), para seguir o visual do site.
+- **Imagens:** botão *Imagem* na barra do editor, arrastar a foto para dentro do texto ou colar uma imagem
+  copiada. O navegador reduz a foto (lado maior até 1600 px, WebP) antes de enviar, e ela vai para o Storage do
+  Supabase. A capa também aceita link do Google Drive, como as capas dos livros.
+- **Endereço do texto:** nasce do título (`texto.html?id=literatura-e-territorio`) e não muda depois,
+  mesmo que o título seja editado, para não quebrar links já compartilhados.
+- Sem resumo, a lista e o Google usam o começo do texto.
 
 ## Trocar uma foto
 

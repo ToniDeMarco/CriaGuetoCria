@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="only light" />
+  <title>Texto — Cria Gueto Cria</title>
+  <meta name="description" content="Texto de opinião, ensaio ou notícia publicado pela Cria Gueto Cria, editora de mulheres negras para mulheres negras." />
+  <meta name="theme-color" content="#9b1a1c" />
+  <link rel="preconnect" href="https://bgwjnjauvtwvcwzzmemj.supabase.co" crossorigin />
+  <link rel="preload" href="assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" type="image/webp" href="assets/img/padrao-textil-420.webp" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
+  <meta property="og:site_name" content="Cria Gueto Cria" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Texto — Cria Gueto Cria" />
+  <meta property="og:description" content="Texto de opinião, ensaio ou notícia publicado pela Cria Gueto Cria, editora de mulheres negras para mulheres negras." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- O build (npm run build) acrescenta aqui: canonical, og:url, og:image e dados estruturados (JSON-LD). -->
+</head>
+<body>
+  <script src="js/preloader.js"></script>
+  <div class="page-wrap">
+    <div id="site-chrome"></div>
+    <header class="page-hero">
+      <p class="kicker" id="kicker" style="max-width:1180px;margin:0 auto 8px"></p>
+      <h1 id="title"></h1>
+      <p id="byline"></p>
+    </header>
+    <section class="section">
+      <article class="regulation post-article">
+        <p class="post-lede" id="lede" hidden></p>
+        <figure class="post-cover" id="cover" hidden></figure>
+        <div class="post-body" id="body"></div>
+        <div id="source"></div>
+      </article>
+      <p class="post-actions">
+        <a class="btn btn-ghost dark" href="textos.html">Todos os textos</a>
+        <button type="button" class="btn btn-solid" id="share" hidden>Compartilhar</button>
+      </p>
+    </section>
+    <!-- /critico -->
+    <section class="section post-more" id="more" hidden>
+      <div class="section-head"><div><p class="eyebrow">Textos</p><h2 class="display">Leia também</h2></div></div>
+      <div class="post-grid" id="more-list"></div>
+    </section>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/seed.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/analytics.js"></script>
+  <script>
+    CGC.ready().then(() => {
+      CGCUI.mountChrome("textos");
+      const $ = (id) => document.getElementById(id);
+      const id = new URLSearchParams(location.search).get("id");
+      const p = CGC.post(id);
+      if (!p) {
+        $("title").textContent = "Texto não encontrado";
+        document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex" />');
+        $("body").innerHTML = "<p>Este texto foi removido ou o link está incompleto.</p>";
+        return;
+      }
+      document.title = p.title + " — Cria Gueto Cria";
+      const summary = CGCUI.postExcerpt(p, 160);
+      if (summary) document.querySelector('meta[name="description"]').setAttribute("content", summary);
+      $("kicker").textContent = [p.kind, p.publishedAt ? CGCUI.formatDate(p.publishedAt) : ""].filter(Boolean).join(" · ");
+      $("title").textContent = p.title;
+      $("byline").textContent = p.author ? "por " + p.author : "";
+      if (p.excerpt) {
+        $("lede").hidden = false;
+        $("lede").textContent = p.excerpt;
+      }
+      if (p.coverUrl) {
+        const cover = $("cover");
+        cover.hidden = false;
+        cover.innerHTML = `<img src="${CGCUI.escapeHtml(CGC.coverImage(p.coverUrl, 1600))}" alt="${CGCUI.escapeHtml(p.coverCaption || "")}" decoding="async" referrerpolicy="no-referrer" />` +
+          (p.coverCaption ? `<figcaption>${CGCUI.escapeHtml(p.coverCaption)}</figcaption>` : "");
+      }
+      $("body").innerHTML = CGCUI.cleanHtml(p.body);
+      $("source").innerHTML = CGCUI.postSource(p);
+
+      // Compartilhar: menu do celular quando existir; no computador, copia o link.
+      const share = $("share");
+      share.hidden = false;
+      share.addEventListener("click", async () => {
+        const url = location.href;
+        if (navigator.share) {
+          try { await navigator.share({ title: p.title, url }); } catch (e) {}
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          share.textContent = "Link copiado";
+          setTimeout(() => (share.textContent = "Compartilhar"), 2000);
+        } catch (e) {
+          prompt("Copie o link:", url);
+        }
+      });
+
+      const others = CGC.posts().filter((x) => x.id !== p.id).slice(0, 3);
+      if (others.length) {
+        $("more").hidden = false;
+        $("more-list").innerHTML = others.map(CGCUI.postCard).join("");
+      }
+    });
+  </script>
+</body>
+</html>

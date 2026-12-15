@@ -12,7 +12,13 @@
   const COLS = {
     books: ["id", "title", "author", "year", "genre", "territory", "pages", "isbn", "driveUrl", "coverUrl", "synopsis"],
     contests: ["id", "title", "status", "category", "deadline", "publishedAt", "excerpt", "coverHue", "regulation"],
+    posts: [
+      "id", "title", "kind", "author", "publishedAt", "excerpt", "coverUrl", "coverCaption",
+      "body", "source", "sourceUrl", "published",
+    ],
   };
+  // Pasta pública do Storage com as imagens dos textos (supabase/schema.sql).
+  const IMAGE_BUCKET = "textos";
 
   let data = null;
   let loading = null;
@@ -23,6 +29,23 @@
 
   function uid(prefix) {
     return prefix + "-" + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+  }
+
+  // Endereço legível do texto: "Literatura é território" -> "literatura-e-territorio".
+  function slugify(text) {
+    return String(text || "")
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 70)
+      .replace(/-+$/, "");
+  }
+
+  // Mais recentes primeiro (data de publicação; empate, o que foi criado depois).
+  function sortPosts(list) {
+    return list.sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""));
   }
 
   function snake(key) {
@@ -71,6 +94,7 @@
   async function fetchAll() {
     if (!configured) {
       data = clone(global.CGC_SEED);
+      data.posts = data.posts || [];
       api.source = "seed";
       return;
     }
@@ -84,11 +108,21 @@
         settings: { ...global.CGC_SEED.settings, ...(s[0] && s[0].data) },
         books: b.map((r) => fromRow("books", r)),
         contests: c.map((r) => fromRow("contests", r)),
+        posts: [],
       };
       api.source = "supabase";
+      // Textos à parte: se a tabela ainda não existir no banco, o resto do site carrega normalmente.
+      try {
+        const p = await rest("posts?select=*&published=eq.true&order=published_at.desc.nullslast,created_at.desc");
+        data.posts = p.map((r) => fromRow("posts", r));
+      } catch (e) {
+        console.error("Falha ao carregar os textos:", e);
+        api.postsError = e.message;
+      }
     } catch (e) {
       console.error("Falha ao carregar do Supabase:", e);
       data = clone(global.CGC_SEED);
+      data.posts = data.posts || [];
       api.source = "erro";
       api.error = e.message;
     }
@@ -106,6 +140,7 @@
     // "supabase", "seed" (sem config) ou "erro" (falhou e mostrou o catálogo inicial).
     source: null,
     error: null,
+    postsError: null, // a tabela de textos falhou (ex.: SQL novo ainda não rodado no Supabase)
     configured,
     ready() {
       if (!loading) loading = fetchAll();
@@ -173,14 +208,66 @@
       check(await db.from("contests").delete().eq("id", id));
       data.contests = data.contests.filter((c) => c.id !== id);
     },
+    // Textos publicados (no site) ou todos, rascunhos inclusive (na área da editora, depois de refreshPosts).
+    posts() {
+      return data.posts;
+    },
+    post(id) {
+      return data.posts.find((p) => p.id === id) || null;
+    },
+    // Recarrega os textos com a sessão da redação, para incluir os rascunhos.
+    async refreshPosts() {
+      requireDb();
+      const rows = check(await db.from("posts").select("*").order("published_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }));
+      data.posts = rows.map((r) => fromRow("posts", r));
+      api.postsError = null;
+      return data.posts;
+    },
+    async upsertPost(item) {
+      requireDb();
+      if (!item.publishedAt) item.publishedAt = new Date().toISOString().slice(0, 10);
+      if (item.id) {
+        check(await db.from("posts").upsert(toRow("posts", item)));
+        const i = data.posts.findIndex((p) => p.id === item.id);
+        if (i >= 0) data.posts[i] = { ...data.posts[i], ...item };
+        else data.posts.unshift(item);
+      } else {
+        // Texto novo: o endereço vem do título e nunca sobrescreve outro (insert falha se já existir).
+        const base = slugify(item.title) || "texto";
+        let id = base;
+        for (let n = 2; data.posts.some((p) => p.id === id); n++) id = base + "-" + n;
+        check(await db.from("posts").insert(toRow("posts", { ...item, id })));
+        item.id = id;
+        data.posts.unshift(item);
+      }
+      sortPosts(data.posts);
+      return item;
+    },
+    async deletePost(id) {
+      requireDb();
+      check(await db.from("posts").delete().eq("id", id));
+      data.posts = data.posts.filter((p) => p.id !== id);
+    },
+    // Envia uma imagem (já reduzida pela área da editora) e devolve o endereço público dela.
+    async uploadImage(blob, ext = "webp") {
+      requireDb();
+      const d = new Date();
+      const path = d.getFullYear() + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" +
+        Math.random().toString(36).slice(2, 10) + Date.now().toString(36) + "." + ext;
+      check(await db.storage.from(IMAGE_BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: "31536000", upsert: false }));
+      return db.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+    },
     // Substitui todo o acervo (importar JSON, migrar ou restaurar o catálogo inicial).
     async replaceAll(next) {
       requireDb();
       if (!next || !next.books || !next.contests || !next.settings) throw new Error("Arquivo inválido.");
       await replaceTable("books", next.books);
       await replaceTable("contests", next.contests);
+      // Textos só entram quando o arquivo os traz (backups antigos e o catálogo inicial não mexem neles).
+      if (Array.isArray(next.posts)) await replaceTable("posts", next.posts);
       check(await db.from("settings").upsert({ id: 1, data: next.settings }));
-      data = { settings: next.settings, books: clone(next.books), contests: clone(next.contests) };
+      const posts = Array.isArray(next.posts) ? clone(next.posts) : data.posts;
+      data = { settings: next.settings, books: clone(next.books), contests: clone(next.contests), posts };
     },
     reset() {
       return api.replaceAll(clone(global.CGC_SEED));
