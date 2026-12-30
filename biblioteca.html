@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="only light" />
   <title>Biblioteca digital de autoras negras — Cria Gueto Cria</title>
-  <meta name="description" content="Acervo digital da Cria Gueto Cria com títulos de mulheres negras: poesia, romance, ensaio, contos, memória, infantojuvenil e teatro. Busque por título, autora ou ISBN." />
+  <meta name="description" content="Acervo digital da Cria Gueto Cria com títulos de mulheres negras: poesia, conto, crônica, romance e literatura infantojuvenil. Busque por título, autora ou gênero." />
   <meta name="theme-color" content="#9b1a1c" />
   <link rel="preconnect" href="https://bgwjnjauvtwvcwzzmemj.supabase.co" crossorigin />
   <link rel="preload" href="assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
@@ -19,7 +19,7 @@
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Biblioteca digital de autoras negras — Cria Gueto Cria" />
-  <meta property="og:description" content="Acervo digital da Cria Gueto Cria com títulos de mulheres negras: poesia, romance, ensaio, contos, memória, infantojuvenil e teatro. Busque por título, autora ou ISBN." />
+  <meta property="og:description" content="Acervo digital da Cria Gueto Cria com títulos de mulheres negras: poesia, conto, crônica, romance e literatura infantojuvenil. Busque por título, autora ou gênero." />
   <meta name="twitter:card" content="summary_large_image" />
   <!-- O build (npm run build) acrescenta aqui: canonical, og:url, og:image e dados estruturados (JSON-LD). -->
 </head>
@@ -34,8 +34,8 @@
     </header>
     <section class="section">
       <div class="filters">
-        <input class="search" id="q" type="search" placeholder="Buscar por título, autora, gênero, ISBN…" aria-label="Buscar no acervo" />
-        <!-- um botão por gênero do acervo (CGCUI.genreChips); display:contents mantém os botões na linha dos filtros -->
+        <input class="search" id="q" type="search" placeholder="Buscar por título, autora ou gênero…" aria-label="Buscar no acervo" />
+        <!-- um botão por gênero da editora (CGCUI.GENRES); display:contents mantém os botões na linha dos filtros -->
         <div id="genres" style="display:contents"><button class="chip is-on" data-f="all">Todos</button></div>
       </div>
       <h2 class="sr-only">Títulos do acervo</h2>
@@ -57,13 +57,13 @@
       // ?genero=Poesia já chega filtrado (sem diferença de maiúsculas e acentos)
       const params = new URLSearchParams(location.search);
       const wanted = CGCUI.fold(params.get("genero"));
-      let genre = CGCUI.genresOf(CGC.books()).find((g) => CGCUI.fold(g) === wanted) || "all";
+      let genre = (wanted && CGCUI.GENRES.find((g) => CGCUI.genreKey(g) === CGCUI.genreKey(wanted))) || "all";
       document.getElementById("genres").innerHTML = CGCUI.genreChips(CGC.books(), genre);
       function render() {
         const term = CGCUI.fold(q.value);
         const list = CGC.books().filter((b) => {
-          const g = genre === "all" || b.genre === genre;
-          const t = !term || CGCUI.fold([b.title, b.author, b.genre, b.isbn, b.territory, b.synopsis].join(" ")).includes(term);
+          const g = genre === "all" || CGCUI.genreKey(b.genre) === CGCUI.genreKey(genre);
+          const t = !term || CGCUI.fold([b.title, b.author, b.genre, b.synopsis].join(" ")).includes(term);
           return g && t;
         });
         document.getElementById("count").textContent = list.length + " título" + (list.length === 1 ? "" : "s") + " no recorte";

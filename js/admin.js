@@ -86,18 +86,22 @@
     }));
   }
 
-  // Gênero e linha editorial: lista com o que já existe no acervo + "Outro" para digitar um novo.
-  const GENRES = ["Poesia", "Romance", "Ensaio", "Contos", "Memória", "Infantojuvenil", "Antologia", "Teatro"];
-  const LINES = ["Raízes", "Travessias", "Ancestralidade", "Vivências"];
+  // Gênero: primeiro os gêneros da editora (os filtros da biblioteca, CGCUI.GENRES), depois outros
+  // já usados no acervo, + "Outro" para digitar um novo. Variações ("Contos", "Infantojuvenil")
+  // contam como o gênero da editora equivalente (CGCUI.genreKey).
   const NEW = "__novo";
 
-  function knownValues(defaults, field, current) {
-    const seen = new Map(); // sem diferença de maiúsculas e acentos: "poesia" e "Poesia" são o mesmo
-    [...defaults, ...CGC.books().map((b) => b[field]), current].forEach((v) => {
+  function genreOptionsFor(current) {
+    const seen = new Set(CGCUI.GENRES.map(CGCUI.genreKey));
+    const extra = [];
+    [...CGC.books().map((b) => b.genre), current].forEach((v) => {
       v = String(v || "").trim();
-      if (v && !seen.has(CGCUI.fold(v))) seen.set(CGCUI.fold(v), v);
+      if (v && !seen.has(CGCUI.genreKey(v))) {
+        seen.add(CGCUI.genreKey(v));
+        extra.push(v);
+      }
     });
-    return [...seen.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    return [...CGCUI.GENRES, ...extra.sort((a, b) => a.localeCompare(b, "pt-BR"))];
   }
 
   function choiceField(id, label, current, options) {
@@ -109,7 +113,7 @@
   }
 
   // Liga o "Outro" ao campo de texto. Devolve uma função que lê o valor escolhido:
-  // um novo valor igual a um existente (sem contar maiúsculas e acentos) usa a grafia existente.
+  // um novo valor equivalente a um existente (maiúsculas, acentos, plural) usa a grafia existente.
   function wireChoice(id, options) {
     const sel = document.getElementById(id);
     const input = document.getElementById(id + "-novo");
@@ -121,38 +125,75 @@
       if (sel.value !== NEW) return sel.value;
       const typed = input.value.trim().replace(/\s+/g, " ");
       if (!typed) return "";
-      const same = options.find((o) => CGCUI.fold(o) === CGCUI.fold(typed));
+      const same = options.find((o) => CGCUI.genreKey(o) === CGCUI.genreKey(typed));
       return same || typed.charAt(0).toLocaleUpperCase("pt-BR") + typed.slice(1);
     };
+  }
+
+  // De onde vem a capa do livro. Não há coluna própria: deduz pelo que está gravado em coverUrl.
+  const COVER_PAGE = "pagina";
+  const COVER_LINK = "link";
+  const COVER_DRAWN = "desenhada";
+  function coverModeOf(b, isNew) {
+    if (isNew) return COVER_PAGE;
+    if (!b.coverUrl) return COVER_DRAWN;
+    const id = CGC.driveId(b.coverUrl);
+    return id && id === CGC.driveId(b.driveUrl) ? COVER_PAGE : COVER_LINK;
   }
 
   function bookForm(book) {
     const b = book || {
       title: "", author: "", year: new Date().getFullYear(), genre: "Poesia",
-      territory: "Raízes", pages: 120, isbn: "", driveUrl: "", synopsis: "",
+      pages: 120, driveUrl: "", synopsis: "",
     };
-    const genreOptions = knownValues(GENRES, "genre", b.genre);
-    const lineOptions = knownValues(LINES, "territory", b.territory);
+    // "Contos" de um livro antigo já aparece como "Conto" (e é gravado assim ao salvar).
+    const genre = CGCUI.canonicalGenre(b.genre);
+    const genreOptions = genreOptionsFor(genre);
+    const mode = coverModeOf(b, !book);
     const form = document.getElementById("form");
     form.innerHTML = `
       <h2 style="font-family:var(--display)">${book ? "Editar título" : "Novo título"}</h2>
       <div class="field"><span>Título</span><input id="t" value="${CGCUI.escapeHtml(b.title)}" /></div>
       <div class="field"><span>Autora</span><input id="a" value="${CGCUI.escapeHtml(b.author)}" /></div>
       <div class="field"><span>Ano</span><input id="y" type="number" value="${b.year}" /></div>
-      ${choiceField("g", "Gênero (vira um filtro na biblioteca)", b.genre, genreOptions)}
-      ${choiceField("tr", "Linha editorial", b.territory, lineOptions)}
+      ${choiceField("g", "Gênero (os cinco primeiros são os filtros da biblioteca)", genre, genreOptions)}
       <div class="field"><span>Páginas</span><input id="p" type="number" value="${b.pages}" /></div>
-      <div class="field"><span>ISBN</span><input id="i" value="${CGCUI.escapeHtml(b.isbn || "")}" /></div>
-      <div class="field"><span>Link do Google Drive</span><input id="d" value="${CGCUI.escapeHtml(b.driveUrl || "")}" placeholder="https://drive.google.com/..." /></div>
-      <div class="field"><span>Capa — link da imagem no Google Drive (compartilhada como "Qualquer pessoa com o link"). Vazio usa a capa desenhada.</span><input id="cv" value="${CGCUI.escapeHtml(b.coverUrl || "")}" placeholder="https://drive.google.com/file/d/.../view" /></div>
-      <div id="cover-preview" style="width:160px;margin:0 0 18px"></div>
+      <div class="field"><span>Link do livro no Google Drive (compartilhado como "Qualquer pessoa com o link")</span><input id="d" value="${CGCUI.escapeHtml(b.driveUrl || "")}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+      <div class="field"><span>Capa</span>
+        <select id="cm">
+          <option value="${COVER_PAGE}" ${mode === COVER_PAGE ? "selected" : ""}>Primeira página do livro (do link acima)</option>
+          <option value="${COVER_LINK}" ${mode === COVER_LINK ? "selected" : ""}>Outra imagem do Google Drive</option>
+          <option value="${COVER_DRAWN}" ${mode === COVER_DRAWN ? "selected" : ""}>Capa desenhada pelo site</option>
+        </select>
+      </div>
+      <div class="field" id="cv-field"><span>Link da imagem da capa no Google Drive (compartilhada como "Qualquer pessoa com o link")</span><input id="cv" value="${mode === COVER_LINK ? CGCUI.escapeHtml(b.coverUrl || "") : ""}" placeholder="https://drive.google.com/file/d/.../view" /></div>
+      <div id="cover-preview" style="width:160px;margin:0 0 6px"></div>
+      <p id="cover-hint" style="margin:0 0 18px;max-width:420px;font-size:12px;opacity:0.75"></p>
       <div class="field"><span>Sinopse</span><textarea id="s">${CGCUI.escapeHtml(b.synopsis)}</textarea></div>
       <button class="btn btn-solid" id="save">Publicar no acervo</button>
     `;
+    const drive = document.getElementById("d");
+    const coverMode = document.getElementById("cm");
     const cover = document.getElementById("cv");
+    const coverField = document.getElementById("cv-field");
+    const hint = document.getElementById("cover-hint");
     const preview = document.getElementById("cover-preview");
+    // O que vai para o banco: "primeira página" grava o próprio link do livro como capa
+    // (o site transforma links do Drive em imagem: de um PDF, sai a primeira página).
+    const coverValue = () => {
+      if (coverMode.value === COVER_LINK) return cover.value.trim();
+      if (coverMode.value === COVER_PAGE && CGC.driveId(drive.value)) return drive.value.trim();
+      return ""; // capa desenhada (ou link do livro que não é de um arquivo do Drive)
+    };
     const renderPreview = () => {
-      const draft = { ...b, title: document.getElementById("t").value || "Título", author: document.getElementById("a").value, coverUrl: cover.value.trim() };
+      coverField.hidden = coverMode.value !== COVER_LINK;
+      hint.textContent =
+        coverMode.value === COVER_PAGE
+          ? drive.value.trim() && !CGC.driveId(drive.value)
+            ? "Esse link não é de um arquivo do Drive: a capa desenhada será usada. Use o link do arquivo (…/file/d/…), não o de uma pasta."
+            : "Se a primeira página do arquivo for em branco, a capa sai branca: nesse caso, escolha outra opção."
+          : "";
+      const draft = { ...b, title: document.getElementById("t").value || "Título", author: document.getElementById("a").value, coverUrl: coverValue() };
       preview.innerHTML = `<div class="${CGCUI.coverClass(draft)}" style="${CGCUI.coverStyle(draft)}">
         ${CGCUI.coverImg(draft)}
         <span class="book-cover-kicker">Cria Gueto Cria</span>
@@ -160,26 +201,26 @@
         <p>${CGCUI.escapeHtml(draft.author)}</p>
       </div>`;
     };
-    cover.addEventListener("input", renderPreview);
+    [cover, drive].forEach((el) => el.addEventListener("input", renderPreview));
+    coverMode.addEventListener("change", () => {
+      renderPreview();
+      if (coverMode.value === COVER_LINK) cover.focus();
+    });
     renderPreview();
     const readGenre = wireChoice("g", genreOptions);
-    const readLine = wireChoice("tr", lineOptions);
     const save = form.querySelector("#save");
     save.onclick = async () => {
       const genre = readGenre();
-      const territory = readLine();
-      if (!genre || !territory) return alert("Digite o novo gênero ou a nova linha editorial (ou escolha um da lista).");
+      if (!genre) return alert("Digite o novo gênero (ou escolha um da lista).");
       const ok = await run(save, () => CGC.upsertBook({
         ...b,
         title: document.getElementById("t").value.trim(),
         author: document.getElementById("a").value.trim(),
         year: Number(document.getElementById("y").value),
         genre,
-        territory,
         pages: Number(document.getElementById("p").value),
-        isbn: document.getElementById("i").value.trim(),
-        driveUrl: document.getElementById("d").value.trim(),
-        coverUrl: cover.value.trim(),
+        driveUrl: drive.value.trim(),
+        coverUrl: coverValue(),
         synopsis: document.getElementById("s").value.trim(),
       }));
       if (ok) books();
@@ -325,7 +366,7 @@
 
   // ------------------------------------------------------------ textos
 
-  const KINDS = ["Opinião", "Ensaio", "Crônica", "Notícia", "Entrevista", "Resenha"];
+  const KINDS = ["Opinião", "Notícia", "Acadêmico ou Teórico"];
   const esc = (v) => CGCUI.escapeHtml(v);
   const today = () => {
     const d = new Date();
@@ -534,7 +575,7 @@
     view.innerHTML = `
       <h1>Textos</h1>
       ${CGC.postsError ? `<p class="warn">Não foi possível ler os textos do banco (${esc(CGC.postsError)}). Se é a primeira vez, rode o arquivo supabase/schema.sql no Supabase (SQL Editor &gt; New query &gt; Run).</p>` : ""}
-      <p>Opinião, ensaios, crônicas e notícias. Aparecem na aba <a href="textos.html" target="_blank" rel="noopener" style="text-decoration:underline">Textos</a> do site, do mais recente para o mais antigo. Rascunhos ficam só aqui.</p>
+      <p>Opinião, notícias e textos acadêmicos ou teóricos. Aparecem na aba <a href="textos.html" target="_blank" rel="noopener" style="text-decoration:underline">Textos</a> do site, do mais recente para o mais antigo. Rascunhos ficam só aqui.</p>
       <p><button class="btn btn-solid" id="new-post">Novo texto</button></p>
       ${list.length ? `<div style="overflow:auto"><table class="table"><thead><tr>
         <th>Título</th><th>Tipo</th><th>Data</th><th>Situação</th><th></th>
@@ -557,13 +598,14 @@
       title: "", kind: "Opinião", author: "", publishedAt: today(), excerpt: "", coverUrl: "", coverCaption: "",
       body: "", source: "", sourceUrl: "", published: true,
     };
+    // Texto antigo com outro tipo (ex.: "Ensaio"): o tipo aparece marcado como antigo, para não mudar sem querer.
     const kinds = KINDS.includes(p.kind) || !p.kind ? KINDS : [...KINDS, p.kind];
     const form = document.getElementById("form");
     form.innerHTML = `
       <h2 style="font-family:var(--display)">${item ? "Editar texto" : "Novo texto"}</h2>
       <div class="field"><span>Título</span><input id="t" value="${esc(p.title)}" /></div>
       <div class="field"><span>Tipo</span>
-        <select id="k">${kinds.map((x) => `<option ${x === p.kind ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+        <select id="k">${kinds.map((x) => `<option value="${esc(x)}" ${x === p.kind ? "selected" : ""}>${esc(x)}${KINDS.includes(x) ? "" : " (tipo antigo: escolha um dos acima)"}</option>`).join("")}</select>
       </div>
       <div class="field"><span>Autoria</span><input id="a" value="${esc(p.author || "")}" placeholder="Nome de quem assina o texto" /></div>
       <div class="field"><span>Data de publicação</span><input id="dt" type="date" value="${esc(p.publishedAt || today())}" /></div>
@@ -675,8 +717,7 @@
       ${legacy ? `<p class="warn">Este navegador tem dados salvos pela versão antiga do admin (${legacy.books.length} livros, ${legacy.contests.length} editais).
          <button class="btn btn-ghost light" id="mig">Enviar esses dados para o site</button></p>` : ""}
       <p><button class="btn btn-ghost light" id="exp">Exportar JSON</button>
-         <label class="btn btn-ghost light">Importar JSON<input type="file" id="imp" accept="application/json" hidden /></label>
-         <button class="btn btn-ghost light" id="rst">Restaurar catálogo inicial</button></p>
+         <label class="btn btn-ghost light">Importar JSON<input type="file" id="imp" accept="application/json" hidden /></label></p>
     `;
     const saveS = document.getElementById("save-s");
     saveS.onclick = async () => {
@@ -727,12 +768,6 @@
         }
       };
       reader.readAsText(file);
-    };
-    const rst = document.getElementById("rst");
-    rst.onclick = async () => {
-      if (confirm("Isso apaga o acervo publicado e volta ao catálogo de demonstração.") && (await run(rst, () => CGC.reset()))) {
-        show("dash");
-      }
     };
   }
 

@@ -300,9 +300,7 @@ function jsonLd(file, html, { CGC, UI }) {
           author: { "@type": "Person", name: b.author },
           datePublished: b.year ? String(b.year) : undefined,
           genre: b.genre,
-          about: b.territory,
           numberOfPages: b.pages || undefined,
-          isbn: b.isbn || undefined,
           description: b.synopsis || undefined,
           image: b.coverUrl ? CGC.coverImage(b.coverUrl) : undefined,
           inLanguage: "pt-BR",
@@ -377,10 +375,21 @@ function seoTags(file, html, site) {
 
 // ---------------------------------------------------------------- páginas
 
+// O que vem do banco é marcado com data-snapshot: é a foto do acervo no momento do deploy.
+// Robôs leem essa cópia; no navegador ela fica invisível até o JavaScript pôr os dados ao vivo
+// (senão, por um instante, apareceriam editais e textos já editados ou apagados). Ver SNAPSHOT_GUARD.
+const snapshot = (open) => open.replace(/\s*>$/, " data-snapshot>");
+
 function fill(html, id, inner) {
   const re = new RegExp(`(<(\\w+)[^>]*\\bid="${id}"[^>]*>)[\\s\\S]*?(</\\2>)`);
-  return html.replace(re, (m, open, tag, close) => open + inner + close);
+  return html.replace(re, (m, open, tag, close) => snapshot(open) + inner + close);
 }
+
+// Vai no <head> de cada página. Esconde a cópia do deploy (data-snapshot) só quando há JavaScript;
+// js/store.js a revela depois de desenhar os dados ao vivo. Se o JavaScript travar, aparece sozinha em 6 s.
+const SNAPSHOT_GUARD =
+  `<script>document.documentElement.classList.add("cgc-js")</script>\n  ` +
+  `<style>.cgc-js [data-snapshot]{visibility:hidden;animation:cgc-snapshot 0s 6s forwards}@keyframes cgc-snapshot{to{visibility:visible}}</style>`;
 
 function prerender(file, html, { CGC, UI }) {
   const s = CGC.settings();
@@ -391,8 +400,8 @@ function prerender(file, html, { CGC, UI }) {
 
   html = html.replace('<div id="site-chrome"></div>', `<div id="site-chrome">${UI.headerHTML(pageKey, s)}</div>`);
   html = html.replace('  <script src="js/config.js"></script>', UI.footerHTML(s) + '\n  <script src="js/config.js"></script>');
-  html = html.replace(/(<(\w+)[^>]*data-book-count[^>]*>)[^<]*(<\/\2>)/g, `$1${books.length}$3`);
-  html = html.replace(/(<(\w+)[^>]*data-open-contests[^>]*>)[^<]*(<\/\2>)/g, `$1${open}$3`);
+  html = html.replace(/(<(\w+)[^>]*data-book-count[^>]*>)[^<]*(<\/\2>)/g, (m, o, t, c) => snapshot(o) + books.length + c);
+  html = html.replace(/(<(\w+)[^>]*data-open-contests[^>]*>)[^<]*(<\/\2>)/g, (m, o, t, c) => snapshot(o) + open + c);
 
   if (file === "index.html") {
     html = fill(html, "featured-books", books.slice(0, 5).map((b, i) => UI.bookCard(b, i)).join(""));
@@ -459,7 +468,7 @@ function llms({ CGC, UI }) {
     "## Páginas",
     "",
     `- [Início](${link("")}): apresentação da editora, destaques do catálogo e editais abertos.`,
-    `- [Biblioteca digital](${link("biblioteca.html")}): acervo com ${books.length} títulos, busca por título, autora ou ISBN.`,
+    `- [Biblioteca digital](${link("biblioteca.html")}): acervo com ${books.length} títulos, busca por título, autora ou gênero.`,
     `- [Concursos literários](${link("concursos.html")}): editais e regulamentos oficiais.`,
     `- [Textos](${link("textos.html")}): textos de opinião, ensaios, crônicas e notícias da editora.`,
     `- [A editora](${link("sobre.html")}): manifesto e linhas editoriais.`,
@@ -496,7 +505,7 @@ function llms({ CGC, UI }) {
     `## Catálogo (${books.length} títulos)`,
     "",
     ...books.map(
-      (b) => `- *${b.title}*, de ${b.author} (${b.year}). ${b.genre} · linha ${b.territory}.${b.synopsis ? " " + b.synopsis : ""}`
+      (b) => `- *${b.title}*, de ${b.author} (${b.year}). ${b.genre}.${b.synopsis ? " " + b.synopsis : ""}`
     ),
     "",
     "## Contato",
@@ -546,6 +555,7 @@ await writeFile(join(OUT, "css/styles.css"), minifyCss(css));
 for (const file of PAGES) {
   let html = await readFile(file, "utf8");
   html = prerender(file, html, site);
+  if (html.includes("data-snapshot")) html = html.replace(/(<\/title>)/, `$1\n  ${SNAPSHOT_GUARD}`);
   if (SITE) html = html.replace(/ *<!-- O build \(npm run build\)[^>]*-->/, "  " + seoTags(file, html, site));
   else html = html.replace(/ *<!-- O build \(npm run build\)[^>]*-->\n/, "");
   const critical = criticalCss(tree, html);

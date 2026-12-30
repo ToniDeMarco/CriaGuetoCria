@@ -145,29 +145,35 @@
           <span class="book-cover-kicker">Cria Gueto Cria</span>
           <h3>${escapeHtml(book.title)}</h3>
           <p>${escapeHtml(book.author)}</p>
-          <span class="book-cover-meta">${book.year} · ${escapeHtml(book.genre)}</span>
+          <span class="book-cover-meta">${book.year} · ${escapeHtml(canonicalGenre(book.genre))}</span>
         </div>
         <div class="book-meta">
-          <span>${escapeHtml(book.territory)}</span>
+          <span>${escapeHtml(canonicalGenre(book.genre))}</span>
           <span>${book.pages} pág.</span>
         </div>
       </article>`;
   }
 
-  // Gêneros que existem no acervo, do mais frequente ao menos (empate: ordem alfabética).
-  function genresOf(books) {
-    const count = {};
-    books.forEach((b) => {
-      if (b.genre) count[b.genre] = (count[b.genre] || 0) + 1;
-    });
-    return Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b, "pt-BR"));
+  // Gêneros da editora: os botões de filtro da biblioteca, nesta ordem, e a lista do formulário de livros.
+  const GENRES = ["Poesia", "Conto", "Crônica", "Romance", "Literatura Infantojuvenil"];
+
+  // Chave de comparação de gênero: sem maiúsculas, acentos, hífens, plural nem "Literatura" na frente.
+  // Assim "Contos" cai em "Conto" e "Infanto-juvenil" em "Literatura Infantojuvenil".
+  function genreKey(genre) {
+    return fold(genre).replace(/^literatura\s+/, "").replace(/[\s-]+/g, "").replace(/s$/, "");
   }
 
-  // Botões de filtro da biblioteca: "Todos" e um por gênero com livros. Gênero novo ganha botão sozinho.
+  // Gênero da lista oficial que corresponde a este (ou ele mesmo, se não houver).
+  function canonicalGenre(genre) {
+    return GENRES.find((g) => genreKey(g) === genreKey(genre)) || genre;
+  }
+
+  // Botões de filtro da biblioteca: "Todos" e um por gênero da lista oficial (mesmo os ainda sem livros).
+  // Livros de outros gêneros aparecem em "Todos" e na busca.
   function genreChips(books, active = "all") {
     const chip = (value, label) =>
       `<button class="chip${value === active ? " is-on" : ""}" data-f="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
-    return [chip("all", "Todos"), ...genresOf(books).map((g) => chip(g, g))].join("");
+    return [chip("all", "Todos"), ...GENRES.map((g) => chip(g, g))].join("");
   }
 
   // Para comparar e buscar sem diferença de maiúsculas e acentos ("memoria" acha "Memória").
@@ -493,15 +499,14 @@
             <span class="book-cover-kicker">Cria Gueto Cria</span>
             <h3 id="book-title">${escapeHtml(book.title)}</h3>
             <p>${escapeHtml(book.author)}</p>
-            <span class="book-cover-meta">${book.year} · ${escapeHtml(book.genre)}</span>
+            <span class="book-cover-meta">${book.year} · ${escapeHtml(canonicalGenre(book.genre))}</span>
           </div>
           <div class="modal-body">
-            <p class="eyebrow">${escapeHtml(book.territory)} · ${escapeHtml(book.genre)}</p>
+            <p class="eyebrow">${escapeHtml(canonicalGenre(book.genre))}</p>
             <h2>${escapeHtml(book.title)}</h2>
             <p class="by">por <strong>${escapeHtml(book.author)}</strong></p>
             <p class="synopsis">${escapeHtml(book.synopsis)}</p>
             <ul class="facts">
-              <li><span>ISBN</span> ${escapeHtml(book.isbn || "—")}</li>
               <li><span>Ano</span> ${book.year}</li>
               <li><span>Páginas</span> ${book.pages}</li>
             </ul>
@@ -546,7 +551,9 @@
     coverClass,
     marquee,
     contestCard,
-    genresOf,
+    GENRES,
+    genreKey,
+    canonicalGenre,
     genreChips,
     fold,
     postCard,

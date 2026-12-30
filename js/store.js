@@ -128,6 +128,10 @@
     }
   }
 
+  function revealSnapshots() {
+    global.document.querySelectorAll("[data-snapshot]").forEach((el) => el.removeAttribute("data-snapshot"));
+  }
+
   // Grava a lista inteira de uma tabela: insere/atualiza e depois apaga o que sobrou.
   async function replaceTable(table, items) {
     if (items.length) check(await db.from(table).upsert(items.map((x) => toRow(table, x))));
@@ -143,7 +147,12 @@
     postsError: null, // a tabela de textos falhou (ex.: SQL novo ainda não rodado no Supabase)
     configured,
     ready() {
-      if (!loading) loading = fetchAll();
+      if (!loading) {
+        loading = fetchAll();
+        // A página desenha os dados ao vivo no .then() dela; só depois disso a cópia do deploy
+        // (data-snapshot, ver scripts/build.mjs) volta a aparecer, já substituída.
+        if (global.document) loading.then(() => setTimeout(revealSnapshots, 0));
+      }
       return loading;
     },
     get() {
@@ -257,20 +266,17 @@
       check(await db.storage.from(IMAGE_BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: "31536000", upsert: false }));
       return db.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
     },
-    // Substitui todo o acervo (importar JSON, migrar ou restaurar o catálogo inicial).
+    // Substitui todo o acervo (importar JSON ou migrar os dados antigos do navegador).
     async replaceAll(next) {
       requireDb();
       if (!next || !next.books || !next.contests || !next.settings) throw new Error("Arquivo inválido.");
       await replaceTable("books", next.books);
       await replaceTable("contests", next.contests);
-      // Textos só entram quando o arquivo os traz (backups antigos e o catálogo inicial não mexem neles).
+      // Textos só entram quando o arquivo os traz (backups antigos não mexem neles).
       if (Array.isArray(next.posts)) await replaceTable("posts", next.posts);
       check(await db.from("settings").upsert({ id: 1, data: next.settings }));
       const posts = Array.isArray(next.posts) ? clone(next.posts) : data.posts;
       data = { settings: next.settings, books: clone(next.books), contests: clone(next.contests), posts };
-    },
-    reset() {
-      return api.replaceAll(clone(global.CGC_SEED));
     },
     exportJSON() {
       return JSON.stringify(data, null, 2);
@@ -318,6 +324,7 @@
       const { error } = await db.auth.updateUser({ password });
       if (error) throw new Error(error.message);
     },
+    driveId,
     drivePreview(url) {
       if (!url) return "";
       const id = driveId(url);

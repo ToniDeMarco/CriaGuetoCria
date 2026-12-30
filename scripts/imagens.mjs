@@ -15,9 +15,14 @@ export const IMAGES = {
   "hero-autora": { widths: [640, 960, 1280, 1920] },
   "hero-biblioteca": { widths: [960, 1440, 1920, 2560] }, // tirada do mockup herodesign.png (área do card preenchida com estante)
   "paisagem-ancestral": { widths: [640, 960, 1280, 1920] },
-  "manuscrito-cafe": { widths: [560, 840, 1120] },
-  "editora-retrato": { widths: [460, 616] },
+  "manuscrito-cafe": { widths: [560, 751] }, // foto de 751px de largura: não há versão maior
+  "editora-retrato": { widths: [460, 745] }, // foto de 745px de largura: não há versão maior
   "padrao-textil": { widths: [420, 760], quality: 45 },
+  "cadsol": { widths: [480, 968], quality: 88 }, // selo com texto e QR code: qualidade alta para as letras ficarem nítidas
+  // Integrantes (aba A Editora): cartões de até ~320px de largura, recortados em 3:4.
+  "equipe-erika-santos": { widths: [360, 720] },
+  "equipe-karoline-silva": { widths: [360, 720] },
+  "equipe-lavinia-mendes": { widths: [360, 720] },
 };
 
 const SRC = "assets/originais";

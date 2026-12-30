@@ -94,9 +94,8 @@
     return {
       livro: book.title,
       autora: book.author,
-      linha: book.territory,
       genero: book.genre,
-      items: [{ item_id: book.id, item_name: book.title, item_brand: book.author, item_category: book.territory, item_category2: book.genre }],
+      items: [{ item_id: book.id, item_name: book.title, item_brand: book.author, item_category: book.genre }],
     };
   }
   const bookMeta = (book) => ({ content_type: "product", content_ids: [book.id], content_name: book.title });

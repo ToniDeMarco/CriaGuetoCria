@@ -633,7 +633,8 @@ h2.display em { font-style: italic; color: var(--red); }
   z-index: 1;
   width: min(560px, 100%);
   margin: 0;
-  padding: 14px 14px 0;
+  padding: 14px 14px 56px; /* polaroide: borda de baixo mais larga */
+  border: 1px solid rgba(60, 30, 10, 0.22);
   background: #fbf8f1;
   transform: rotate(-2deg);
   box-shadow:
@@ -651,16 +652,17 @@ h2.display em { font-style: italic; color: var(--red); }
 }
 .frame img {
   width: 100%;
-  aspect-ratio: 1986 / 1502; /* recorta a margem branca de 3px do arquivo */
+  aspect-ratio: 751 / 477;
   object-fit: cover;
   object-position: 0 0;
+  outline: 1px solid rgba(60, 30, 10, 0.12); /* separa a foto do papel */
 }
 /* brilho de papel fotográfico */
 .frame::after {
   content: "";
   position: absolute;
   inset: 14px 14px auto;
-  aspect-ratio: 1986 / 1502;
+  aspect-ratio: 751 / 477;
   background: linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 38%);
   pointer-events: none;
 }
@@ -1006,8 +1008,135 @@ h2.display em { font-style: italic; color: var(--red); }
   margin: 0 auto;
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;
+  /* foto e selo do Cadsol empilhados à esquerda; o manifesto ao lado, centralizado entre os dois */
+  grid-template-areas: "photo text" "seal text";
   gap: 40px;
-  align-items: center;
+  row-gap: 16px;
+}
+.about-grid > .snapshot { grid-area: photo; align-self: end; }
+.about-grid > .prose { grid-area: text; align-self: center; }
+.about-grid > .seal { grid-area: seal; align-self: start; }
+.seal { display: flex; flex-direction: column; align-items: center; }
+.seal-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: -4px; }
+/* Detalhes do selo (<dialog>): os dados em texto e a imagem grande. */
+.seal-dialog {
+  width: min(760px, calc(100% - 32px));
+  max-height: 90vh;
+  padding: 0;
+  border: 0;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  overflow: auto;
+}
+.seal-dialog[open] { animation: seal-in 0.28s ease; }
+@keyframes seal-in { from { opacity: 0; transform: translateY(12px); } }
+.seal-dialog::backdrop { background: rgba(20, 10, 8, 0.62); }
+.seal-dialog-body { padding: 36px; }
+.seal-dialog h2 { font-family: var(--display); font-size: 30px; line-height: 1.1; margin: 0 0 10px; padding-right: 32px; }
+.seal-dialog h2:focus { outline: none; } /* recebe o foco ao abrir, para o leitor de tela anunciar o título */
+.seal-dialog .modal-close:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.seal-lead { font-family: var(--serif); font-size: 18px; margin: 0; }
+.seal-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 28px;
+  margin: 22px 0 14px;
+  padding: 20px 0;
+  border-block: 1px solid var(--stroke);
+}
+.seal-facts .wide { grid-column: 1 / -1; }
+.seal-facts dt { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange-ink); }
+.seal-facts dd { margin: 4px 0 0; font-size: 17px; font-weight: 500; }
+.seal-dialog-img { display: block; width: 100%; height: auto; border: 1px solid var(--stroke); }
+/* Integrantes (aba A Editora): fotos impressas, cada uma com uma leve inclinação. */
+.team { padding-top: 24px; }
+.team-head { max-width: var(--max); margin: 0 auto 44px; text-align: center; }
+.team-head h2 { color: var(--ink); margin: 0; }
+.team-grid {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+}
+.member {
+  padding: 12px 12px 20px;
+  background: #fbf8f1;
+  border: 1px solid rgba(60, 30, 10, 0.14);
+  transform: rotate(var(--tilt, 0deg));
+  box-shadow:
+    0 1px 1px rgba(40, 20, 8, 0.12),
+    0 8px 16px -4px rgba(60, 30, 10, 0.16),
+    0 24px 40px -14px rgba(60, 30, 10, 0.28);
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.member:nth-child(3n + 1) { --tilt: -1.6deg; }
+.member:nth-child(3n + 2) { --tilt: 1.1deg; }
+.member:nth-child(3n) { --tilt: -0.7deg; }
+.member:hover { transform: rotate(0deg) translateY(-6px); }
+.member img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: var(--focus, 50% 30%); /* foto com outro formato: style="--focus: x% y%" centra o rosto */
+  filter: saturate(0.94) contrast(1.03);
+}
+.member h3 {
+  margin: 16px 0 4px;
+  text-align: center;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.member p {
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--orange-ink);
+}
+@media (max-width: 760px) {
+  .team-grid { grid-template-columns: 1fr; max-width: 320px; gap: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member, .member:hover { transform: none; transition: none; }
+}
+/* Selo do Cadsol como documento preso com alfinetes; mostrado inteiro (tem texto e QR code). */
+.certificate {
+  position: relative;
+  width: min(420px, 100%);
+  margin: 28px auto 24px;
+  padding: 10px;
+  background: #fbf8f1;
+  border: 1px solid rgba(60, 30, 10, 0.18);
+  transform: rotate(-1.4deg);
+  box-shadow:
+    0 1px 1px rgba(40, 20, 8, 0.14),
+    0 8px 16px -4px rgba(60, 30, 10, 0.18),
+    0 24px 40px -12px rgba(60, 30, 10, 0.28);
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.certificate:hover { transform: rotate(-0.4deg) translateY(-4px); }
+.certificate a { display: block; }
+.certificate img { display: block; width: 100%; height: auto; }
+.certificate figcaption {
+  padding: 10px 4px 2px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 /* Retrato como fotografia impressa: papel com margem maior embaixo, fitas adesivas
    segurando os cantos de cima e um bottom da casa preso no canto de baixo. */
@@ -1034,9 +1163,9 @@ h2.display em { font-style: italic; color: var(--red); }
 .snapshot > img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 745 / 460;
   object-fit: cover;
-  object-position: 50% 30%;
+  object-position: 50% 50%;
   filter: saturate(0.92) contrast(1.03);
 }
 /* brilho de papel fotográfico */
@@ -1044,7 +1173,7 @@ h2.display em { font-style: italic; color: var(--red); }
   content: "";
   position: absolute;
   inset: 16px 16px auto;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 745 / 460;
   background: linear-gradient(125deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 40%);
   pointer-events: none;
 }
@@ -1457,6 +1586,7 @@ h2.display em { font-style: italic; color: var(--red); }
 }
 .login-card h1 { font-family: var(--display); font-weight: 400; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.field[hidden] { display: none; }
 .field span { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
 .field input, .field select, .field textarea {
   background: #fff;
@@ -1477,6 +1607,7 @@ h2.display em { font-style: italic; color: var(--red); }
 
 @media (max-width: 980px) {
   .hero, .split-story, .farmers, .about-grid, .modal-grid { grid-template-columns: 1fr; }
+  .about-grid { grid-template-areas: "photo" "text" "seal"; } /* o selo vem depois do parágrafo que fala dele */
   .grid-books, .contest-grid, .contact-grid, .footer-grid { grid-template-columns: 1fr 1fr; }
   .landscape { clip-path: none; }
   .landscape img { min-height: 360px; }
@@ -1503,6 +1634,9 @@ h2.display em { font-style: italic; color: var(--red); }
   }
 }
 @media (max-width: 640px) {
+  .seal-dialog-body { padding: 28px 20px; }
+  .seal-dialog h2 { font-size: 24px; }
+  .seal-facts { grid-template-columns: 1fr; gap: 12px; }
   .snapshot { padding: 10px 10px 0; width: calc(100% - 24px); }
   .snapshot::after { inset: 10px 10px auto; }
   .snapshot figcaption { font-size: 18px; padding: 12px 4px 16px; }
@@ -1546,7 +1680,7 @@ h2.display em { font-style: italic; color: var(--red); }
   .hero-stats { justify-content: space-around; gap: 10px; padding-block: 14px; }
   .hero-stats li { font-size: 9px; letter-spacing: 0.1em; }
   .hero-stats strong { font-size: 26px; }
-  .frame { padding: 10px 10px 0; transform: rotate(-1.2deg); }
+  .frame { padding: 10px 10px 42px; transform: rotate(-1.2deg); }
   .kente-medal { width: 52px; height: 52px; }
   .kente-medal .adinkra { width: 26px; height: 26px; }
   .kente-divider::before { left: calc(50% - 52px); }
