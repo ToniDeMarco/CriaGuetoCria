@@ -14,6 +14,7 @@
 import { readFile, writeFile, readdir, rm, cp, mkdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import vm from "node:vm";
+import { createHash } from "node:crypto";
 
 const OUT = "dist";
 const PAGES = ["index.html", "biblioteca.html", "concursos.html", "concurso.html", "textos.html", "texto.html", "sobre.html", "contato.html"];
@@ -547,10 +548,27 @@ try {
   console.warn("! Imagens não regeneradas (" + e.message + "). Usando as de assets/img/.");
 }
 
+// As fotos ficam uma semana no cache do navegador (netlify.toml / vercel.json) e, ao trocar uma foto,
+// o nome do arquivo se repete. Por isso cada endereço de assets/img/ ganha ?v=<impressão do conteúdo>:
+// foto trocada = endereço novo, baixado na hora; foto igual = mesmo endereço, cache aproveitado.
+const imageHashes = new Map();
+async function bustImages(text) {
+  const names = [...new Set([...text.matchAll(/assets\/img\/([\w.-]+\.(?:webp|png|jpe?g|svg))(?!\?v=)/g)].map((m) => m[1]))];
+  for (const name of names) {
+    if (!imageHashes.has(name)) {
+      const data = await readFile(join(OUT, "assets/img", name)).catch(() => null);
+      imageHashes.set(name, data && createHash("md5").update(data).digest("hex").slice(0, 8));
+    }
+  }
+  return text.replace(/assets\/img\/([\w.-]+\.(?:webp|png|jpe?g|svg))(?!\?v=)/g, (m, name) =>
+    imageHashes.get(name) ? `${m}?v=${imageHashes.get(name)}` : m
+  );
+}
+
 const site = await loadSite();
 const css = stripComments(await readFile("css/styles.css", "utf8"));
 const tree = parseCss(css);
-await writeFile(join(OUT, "css/styles.css"), minifyCss(css));
+await writeFile(join(OUT, "css/styles.css"), await bustImages(minifyCss(css)));
 
 for (const file of PAGES) {
   let html = await readFile(file, "utf8");
@@ -565,6 +583,7 @@ for (const file of PAGES) {
   );
   html = html.replace(/ *<!-- \/critico[^>]*-->\n/, "");
   if (/<script[^>]+src="https?:/.test(html)) throw new Error(file + " ainda carrega script externo.");
+  html = await bustImages(html);
   await writeFile(join(OUT, file), html);
   console.log(`· ${file}: CSS crítico ${(critical.length / 1024).toFixed(1)} KB`);
 }
